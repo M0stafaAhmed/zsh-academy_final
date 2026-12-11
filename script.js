@@ -10,70 +10,32 @@ const el = (tag, cls, html) => {
 };
 
 /* ── Sidebar rendering ───────────────────────────────── */
-function buildSidebar() {
-  const nav = $('#sb-nav');
-  nav.innerHTML = '';
-
-  LEVELS.forEach(lvl => {
-    const lvlTopics = TOPICS.filter(t => t.level === lvl.id);
-    const isDone = isLevelComplete(lvl.id);
-    const quizPassed = isLevelQuizPassed(lvl.id);
-
-    const group = el('div', `level-group ${isDone ? 'done' : ''}`);
-    group.dataset.level = lvl.id;
-
-    // Header
-    const header = el('button', 'level-header');
-    header.type = 'button';
-    header.setAttribute('aria-expanded','false');
-    header.innerHTML = `
-      <span class="level-toggle-icon">▶</span>
-      <span class="level-badge" style="background:${lvl.bg};color:${lvl.color}">L${lvl.id}</span>
-      <span class="level-title-text" style="color:${lvl.color}">${lvl.label}</span>
-      <span class="level-check" style="color:${lvl.color}">✓</span>
-    `;
-    header.addEventListener('click', () => {
-      if (!STATE.sidebarPinned) setSidebarPinned(true);
-      const open = group.classList.toggle('open');
-      header.setAttribute('aria-expanded', String(open));
-    });
-    group.appendChild(header);
-
-    // Topics list
-    const topicList = el('div', 'level-topics');
-    lvlTopics.forEach(t => {
-      const link = el('button', 'topic-link');
-      link.type = 'button';
-      link.dataset.topicId = t.id;
-      link.innerHTML = `
-        <span class="topic-icon">${BRANCHES[t.branch].icon}</span>
-        <span>${t.title}</span>
-      `;
-      link.style.borderLeftColor = STATE.currentTopic === t.id ? BRANCHES[t.branch].color : 'transparent';
-      link.classList.toggle('active', STATE.currentTopic === t.id);
-      link.addEventListener('click', () => showTopic(t.id));
-      topicList.appendChild(link);
-    });
-    group.appendChild(topicList);
-
-    // Level actions
-    const actions = el('div', 'level-actions');
-    const btnComplete = el('button', `btn-complete${isDone ? ' done' : ''}${!quizPassed && !isDone ? ' locked' : ''}`);
-
-    if (isDone) {
-      btnComplete.innerHTML = '✓ Level Complete';
-    } else if (!quizPassed) {
-      btnComplete.innerHTML = '🔒 Pass quiz to unlock';
-      btnComplete.title = 'Complete the mini-quiz for this level first';
-    } else {
-      btnComplete.innerHTML = '⬛ Mark Level Complete';
-      btnComplete.onclick = () => markLevelComplete(lvl.id);
-    }
-    actions.appendChild(btnComplete);
-    group.appendChild(actions);
-
-    nav.appendChild(group);
-  });
+let selectedSidebarLevel=0;
+function selectSidebarLevel(id){
+ if(!validLevel(id))return;
+ selectedSidebarLevel=id;
+ const lvl=LEVELS.find(l=>l.id===id),topics=TOPICS.filter(t=>t.level===id);
+ $('#active-level-title').textContent=lvl.label;
+ $('#active-level-progress').textContent=topics.filter(t=>LEARNING.completed.includes(t.id)).length+' / '+topics.length+' lessons complete';
+ $$('#level-selector button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.level)===id)));
+ $$('#sb-nav .level-group').forEach(g=>{g.hidden=Number(g.dataset.level)!==id;});
+}
+function buildSidebar(){
+ const nav=$('#sb-nav'),selector=$('#level-selector');nav.innerHTML='';selector.innerHTML='';
+ LEVELS.forEach(lvl=>{
+   const choice=el('button','level-choice');choice.type='button';choice.dataset.level=lvl.id;choice.textContent='0'+lvl.id;choice.title=lvl.label;choice.setAttribute('aria-label','Level '+lvl.id+': '+lvl.label);choice.addEventListener('click',()=>selectSidebarLevel(lvl.id));selector.appendChild(choice);
+   const group=el('section','level-group open');group.dataset.level=lvl.id;
+   const topics=TOPICS.filter(t=>t.level===lvl.id),topicList=el('div','level-topics');
+   topics.forEach((t,i)=>{
+     const link=el('a','topic-link');link.href='#topic/'+t.id;link.dataset.topicId=t.id;
+     link.innerHTML='<span class="lesson-number">'+String(i+1).padStart(2,'0')+'</span><span class="sidebar-topic-text"><b>'+escHtml(t.title)+'</b><small>'+t.sections.length+' sections</small></span><span class="sidebar-topic-state" aria-hidden="true">'+(LEARNING.completed.includes(t.id)?'✓':'○')+'</span>';
+     link.addEventListener('click',()=>{if(window.innerWidth<=700)setSidebarOpen(false);});topicList.appendChild(link);
+   });
+   group.appendChild(topicList);
+   const actions=el('div','level-actions'),assess=el('button','sidebar-assess','Start level assessment <span>→</span>');assess.type='button';assess.addEventListener('click',()=>{if(window.innerWidth<=700)setSidebarOpen(false);openQuiz(lvl.id);});actions.appendChild(assess);
+   const done=el('button','btn-complete');done.type='button';actions.appendChild(done);group.appendChild(actions);nav.appendChild(group);
+ });
+ selectSidebarLevel(TOPICS.find(t=>t.id===resumeTopic())?.level??0);
 }
 
 function updateSidebarProgress() {
@@ -127,6 +89,11 @@ function updateSidebarProgress() {
     }
   });
 
+  $('#sidebar-lesson-count').textContent=LEARNING.completed.length+' / '+TOPICS.length+' lessons complete';
+  $('#sidebar-resume').href='#topic/'+resumeTopic();
+  $$('.sidebar-topic-state').forEach(n=>{n.textContent=LEARNING.completed.includes(n.closest('.topic-link').dataset.topicId)?'✓':'○';});
+  $$('#level-selector button').forEach(n=>n.classList.toggle('level-done',isLevelComplete(Number(n.dataset.level))));
+  selectSidebarLevel(selectedSidebarLevel);
   // Certificate link in sidebar
   const certLink = $('#cert-sb-link');
   if (certLink) {
@@ -138,9 +105,11 @@ function updateSidebarProgress() {
 /* ── Sidebar pin/hide ────────────────────────────────── */
 function setSidebarPinned(pinned) {
   STATE.sidebarPinned = pinned;
+  if(window.innerWidth>700)try{localStorage.setItem('zsh-sidebar-expanded',String(pinned))}catch(e){}
   const button = $('#btn-pin-sidebar');
   $('#sidebar').classList.toggle('collapsed', !pinned);
-  button.textContent = pinned ? '📌 Pinned' : '↔';
+  $('#workbench-panel').inert=!pinned;
+  button.title=pinned?'Collapse curriculum panel':'Expand curriculum panel';
   button.classList.toggle('active',pinned);
   button.setAttribute('aria-pressed',String(pinned));
   button.setAttribute('aria-label',pinned ? 'Collapse navigation' : 'Expand navigation');
@@ -161,8 +130,9 @@ function initSidebarControls() {
   $('#btn-hide-sidebar').addEventListener('click', () => setSidebarOpen(false));
   $('#btn-pin-sidebar').addEventListener('click', () => setSidebarPinned(!STATE.sidebarPinned));
   $('#sidebar-open-btn').addEventListener('click', () => setSidebarOpen(!STATE.sidebarVisible));
-  document.querySelectorAll('.rail-link,.academy-brand').forEach(a=>a.addEventListener('click',()=>{if(window.innerWidth<=700)setSidebarOpen(false);}));
+  document.querySelectorAll('.rail-link,.academy-brand,.resume-side').forEach(a=>a.addEventListener('click',()=>{if(window.innerWidth<=700)setSidebarOpen(false);}));
   const mobile = window.matchMedia('(max-width: 700px)');
+  if(mobile.matches)setSidebarPinned(true);else try{setSidebarPinned(localStorage.getItem('zsh-sidebar-expanded')!=='false')}catch(e){}
   setSidebarOpen(!mobile.matches);
   mobile.addEventListener('change', e => { setSidebarPinned(true); setSidebarOpen(!e.matches); });
 }
@@ -177,14 +147,14 @@ function applyRoute() {
   const hash = window.location.hash;
   if (hash === '#certificate') showCertificate(false);
   else if (hash.startsWith('#topic/')) {
-    const id = hash.slice(7);
-    if (TOPICS.some(t=>t.id===id)) showTopic(id,false);
+    const [id,section]=hash.slice(7).split('/');
+    if (TOPICS.some(t=>t.id===id)) {showTopic(id,false);if(/^\d+$/.test(section||''))document.getElementById('lesson-section-'+section)?.scrollIntoView({block:'start'});}
     else showHome(false);
   } else if (hash==='#curriculum'||hash==='#assessments') {
     showHome(false);
     document.getElementById(hash.slice(1)+'-section')?.scrollIntoView({block:'start'});
   } else showHome(false);
-  document.querySelectorAll('.rail-link').forEach(a=>{const active=a.getAttribute('href')===(hash||'#home');if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.querySelectorAll('.rail-link').forEach(a=>{const active=a.getAttribute('href')===(hash.startsWith('#topic/')?'#curriculum':hash||'#home');if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
 }
  /* ── Routing: show home ──────────────────────────────── */
 function showHome(route = true) {
@@ -211,10 +181,7 @@ function showTopic(id, route = true) {
   updateBreadcrumb(topic);
   window.scrollTo(0, 0);
 
-  // Open sidebar group for this level
-  $$('.level-group').forEach(g => {
-    if (parseInt(g.dataset.level) === topic.level) { g.classList.add('open'); g.querySelector('.level-header').setAttribute('aria-expanded','true'); }
-  });
+  selectSidebarLevel(topic.level);
 }
 
 /* ── Routing: show certificate ───────────────────────── */
@@ -315,7 +282,7 @@ function renderTopic(topic) {
   page.querySelectorAll('.copy-btn').forEach(attachCopyHandler);
   const form = page.querySelector('#practice-form');
   if(form) form.addEventListener('submit', e=>{e.preventDefault();const result=practiceAnswer(topic.id,page.querySelector('#practice-answer').value);if(result)page.querySelector('#practice-feedback').textContent=(result.ok?'Correct. ':'Not yet. Expected: '+result.expected+'. ')+result.feedback+(LEARNING.notice?' '+LEARNING.notice:'');});
-  const finish=page.querySelector('#finish-lesson');if(finish)finish.addEventListener('click',()=>{finishLesson(topic.id);finish.disabled=true;finish.textContent='Lesson complete';page.querySelector('#lesson-status').textContent=LEARNING.notice||'Saved locally.';});
+  const finish=page.querySelector('#finish-lesson');if(finish)finish.addEventListener('click',()=>{finishLesson(topic.id);updateSidebarProgress();finish.disabled=true;finish.textContent='Lesson complete';page.querySelector('#lesson-status').textContent=LEARNING.notice||'Saved locally.';});
 }
 
 function renderSection(sec) {

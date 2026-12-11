@@ -12,3 +12,6 @@ Polish follow-up: asymmetric theme motion (720 ms radial daylight, 850 ms descen
 - light accent/surface: 6.44:1
 - light on/accent: 6.49:1
 - light muted/bg: 5.06:1
+
+
+Revision after owner rejection: live ordinary DOM signal wash/ripple and dark curtain, with timed palette handoff and cleanup (no dependence on View Transition snapshots). Reduced motion still immediate. Root cause of owner's observed failure not independently reproduced; old transition error path silently applied palette. Rebuilt sidebar as separate permanent icon rail and selected-level navigator with progress, compact state persistence, assessment access, local lesson state. Command palette searches titles, descriptions, tags and section headings/body, ranks title matches, offers scopes, section deep links and keyboard navigation. Source references: MDN ViewTransition.ready and WAI-ARIA APG combobox/modal patterns. Actual browser acceptance remains required. No curriculum/assessment data mutation.
