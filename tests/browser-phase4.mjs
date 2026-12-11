@@ -29,7 +29,7 @@ try{
    await page.waitForFunction(()=>document.documentElement.hasAttribute('data-theme-sweep'));
    await page.waitForFunction(()=>getComputedStyle(document.documentElement,'::view-transition-new(root)').animationName.includes('academy-reveal'));
    const middle=[];for(let i=0;i<3;i++){await page.waitForTimeout(120);middle.push(await capture(target+'-mid-'+i));}
-   await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-theme-sweep')&&document.documentElement.dataset.theme===target);
+   await page.waitForFunction(expected=>!document.documentElement.hasAttribute('data-theme-sweep')&&document.documentElement.dataset.theme===expected,target);
    await page.waitForTimeout(150);const after=await capture(target+'-after');
    const metrics=middle.map(m=>compare(before,after,m));
    assert.ok(metrics.some(m=>m.total>500&&m.old>.12&&m.new>.12&&m.mixed<.18),'Expected actual old and new palettes in one frame: '+JSON.stringify(metrics));
@@ -57,11 +57,12 @@ try{
  await fallback.addInitScript(()=>Object.defineProperty(document,'startViewTransition',{value:undefined,configurable:true}));
  await fallback.goto(url);await fallback.locator('.topic-card').first().waitFor();
  for(const target of ['light','dark']){
+  await fallback.evaluate(()=>{window.__shutterWitness=null;const observer=new MutationObserver(()=>{const layer=document.querySelector('.theme-shutter[data-covered=true]');if(!layer)return;const cover=[...layer.querySelectorAll('.shutter-blade')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right]});window.__shutterWitness={cover,theme:document.documentElement.dataset.theme};observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-covered']});});
   await fallback.locator('#theme-toggle').click();await fallback.locator('.theme-shutter').waitFor({state:'visible'});
-  await fallback.waitForFunction(()=>document.querySelector('.theme-shutter')?.dataset.covered==='true');
-  const cover=await fallback.locator('.shutter-blade').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right]}));
-  assert.ok(cover[0][0]<=0.5&&cover[1][1]>=1023.5&&cover[0][1]>=cover[1][0]-.5,'shutter coverage');
-  assert.equal(await fallback.locator('html').getAttribute('data-theme'),target);
+  await fallback.waitForFunction(()=>window.__shutterWitness!==null);
+  const witness=await fallback.evaluate(()=>window.__shutterWitness),cover=witness.cover;
+  assert.ok(cover[0][0]<=0.5&&cover[1][1]>=1023.5&&cover[0][1]>=cover[1][0]-.5,'shutter coverage '+JSON.stringify(cover));
+  assert.equal(witness.theme,target);
   await capture('fallback-'+target+'-covered',fallback);
   await fallback.locator('.theme-shutter').waitFor({state:'detached'});assert.equal(await fallback.locator('html').getAttribute('data-theme'),target);
  }
