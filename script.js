@@ -161,7 +161,7 @@ function initSidebarControls() {
   $('#btn-hide-sidebar').addEventListener('click', () => setSidebarOpen(false));
   $('#btn-pin-sidebar').addEventListener('click', () => setSidebarPinned(!STATE.sidebarPinned));
   $('#sidebar-open-btn').addEventListener('click', () => setSidebarOpen(!STATE.sidebarVisible));
-  $('.rail-link,.academy-brand').forEach(a=>a.addEventListener('click',()=>{if(window.innerWidth<=700)setSidebarOpen(false);}));
+  document.querySelectorAll('.rail-link,.academy-brand').forEach(a=>a.addEventListener('click',()=>{if(window.innerWidth<=700)setSidebarOpen(false);}));
   const mobile = window.matchMedia('(max-width: 700px)');
   setSidebarOpen(!mobile.matches);
   mobile.addEventListener('change', e => { setSidebarPinned(true); setSidebarOpen(!e.matches); });

@@ -13,3 +13,5 @@ for(const marker of ['curriculum-section','assessments-section','practice-form',
 assert.ok(html.includes('href="favicon.svg"'));assert.ok(read('build.mjs').includes("'favicon.svg'"));
 assert.ok(appearance.includes('document.startViewTransition'));assert.ok(appearance.includes('signal-fallback'));
 console.log('PASS phase 4: transition radius at four viewport sizes, theme normalization, search, UI hooks and asset contracts.');
+
+assert.ok(!js.includes("$('.rail-link,.academy-brand').forEach"));
