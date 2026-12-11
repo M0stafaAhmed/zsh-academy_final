@@ -1,10 +1,7 @@
 'use strict';
 const THEME_KEY='zsh-academy-theme';
-const THEME_DURATION=720;
-function themeRadius(x,y,w,h){return Math.ceil(Math.hypot(Math.max(x,w-x),Math.max(y,h-y)))+4;}
-// A falling, gently curved signal curtain for the night palette.
-function nightCurtain(t){const v=Math.max(0,Math.min(1,t));const p=-18+140*v;const wave=[0,5,8,5,0,-5,-8,-5,0];return 'polygon(0% 0%,100% 0%,'+wave.map((offset,i)=>(100-i*12.5)+'% '+(p+offset*Math.sin(Math.PI*v))+'%').join(',')+')';}
-function themeFrames(target,x,y,r){return target==='dark'?Array.from({length:17},(_,i)=>({offset:i/16,clipPath:nightCurtain(i/16)})):[{clipPath:'circle(18px at '+x+'px '+y+'px)'},{clipPath:'circle('+r+'px at '+x+'px '+y+'px)'}];}
+const THEME_DURATION=780;
+const SHUTTER_DURATION=250;
 function resolveAcademyTheme(value){return value==='light'?'light':'dark';}
 function lessonMatches(topic,query){const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);const text=[topic.title,topic.description,...topic.tags,...topic.sections.map(s=>s.heading)].join(' ').toLowerCase();return terms.every(t=>text.includes(t));}
 function paletteItems(topics){
@@ -32,18 +29,44 @@ function initAppearance(){
   if(active){queued={target,persist};return;}
   if(target===root.dataset.theme)return;
   if(reduced()||document.hidden){apply(target,persist);return;}
-  const rect=toggle.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2,r=themeRadius(x,y,window.innerWidth,window.innerHeight);
-  const layer=document.createElement('div');layer.className='theme-signal';layer.dataset.target=target;layer.setAttribute('aria-hidden','true');layer.style.setProperty('--signal-x',x+'px');layer.style.setProperty('--signal-y',y+'px');layer.style.setProperty('--signal-r',r+'px');
-  layer.innerHTML=target==='light'?'<div class="signal-ring ring-a"></div><div class="signal-ring ring-b"></div><div class="signal-origin"></div>':'<div class="signal-scan"><svg viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 38H180L250 50H480L550 22H870L950 45H1240L1310 34H1440" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 53H180L250 65H480L550 37H870L950 60H1240L1310 49H1440" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>';
-  const duration=target==='light'?820:920;
-  root.dataset.themeTransitioning='';root.style.setProperty('--palette-duration',duration+'ms');
-  if(typeof window.CSS?.registerProperty!=='function')root.dataset.legacyMotion='';
-  document.body.appendChild(layer);toggle.setAttribute('aria-busy','true');activeTarget=target;
-  void getComputedStyle(root).getPropertyValue('--bg');
-  let committed=false,finished=false,frame=0,timer=0;
-  const commit=()=>{if(!committed){committed=true;apply(target,persist);}};
-  const finish=()=>{if(finished)return;finished=true;cancelAnimationFrame(frame);clearTimeout(timer);commit();delete root.dataset.themeTransitioning;delete root.dataset.legacyMotion;root.style.removeProperty('--palette-duration');layer.remove();toggle.removeAttribute('aria-busy');active=null;activeTarget=null;const q=queued;queued=null;if(q&&q.target!==root.dataset.theme)choose(q.target,q.persist);};
-  active=finish;frame=requestAnimationFrame(()=>{commit();timer=setTimeout(finish,duration+100);});
+  const previous=root.dataset.theme;
+  let done=false,view=null,shutter=null,timer=0;
+  activeTarget=target;toggle.setAttribute('aria-busy','true');
+  root.dataset.themeSweep=target;
+  function finish(){
+   if(done)return;done=true;clearTimeout(timer);
+   if(view){try{view.skipTransition();}catch(e){}}
+   shutter?.remove();apply(target,persist);delete root.dataset.themeSweep;
+   toggle.removeAttribute('aria-busy');active=null;activeTarget=null;
+   const q=queued;queued=null;if(q&&q.target!==root.dataset.theme)choose(q.target,q.persist);
+  }
+  active=finish;timer=setTimeout(finish,2400);
+  async function fallback(){
+   if(done)return;
+   delete root.dataset.themeSweep;
+   // Cover the entire viewport before the palette changes. No mixed-palette text.
+   shutter=document.createElement('div');shutter.className='theme-shutter';shutter.dataset.target=target;shutter.setAttribute('aria-hidden','true');
+   shutter.innerHTML='<div class="shutter-blade shutter-left"></div><div class="shutter-blade shutter-right"></div><div class="shutter-seam"></div>';
+   document.body.appendChild(shutter);
+   const blades=[...shutter.querySelectorAll('.shutter-blade')];
+   if(!blades.every(el=>typeof el.animate==='function')){finish();return;}
+   function move(closing){
+    return Promise.all(blades.map((el,i)=>{const out='translateX('+(i===0?'-101%':'101%')+')',inside='translateX(0)';return el.animate([{transform:closing?out:inside},{transform:closing?inside:out}],{duration:SHUTTER_DURATION,easing:'cubic-bezier(.3,.05,.25,1)',fill:'forwards'}).finished;}));
+   }
+   try{await move(true);if(done)return;shutter.dataset.covered='true';apply(target,persist);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(done)return;await move(false);}catch(e){}finally{finish();}
+  }
+  async function run(){
+   if(typeof document.startViewTransition!=='function'||!window.CSS?.supports('selector(::view-transition-new(root))')){await fallback();return;}
+   try{
+    view=document.startViewTransition(()=>{if(!done)apply(target,false);});
+    await view.ready;await view.finished;finish();
+   }catch(e){
+    // A rejected native transition is not a successful animation. Restore the source theme and use the shutter.
+    try{view?.skipTransition();await view?.updateCallbackDone;}catch(_){}
+    view=null;if(done)return;apply(previous,false);await fallback();
+   }
+  }
+  void run();
  }
  toggle.addEventListener('click',()=>{const desired=queued?.target??activeTarget??root.dataset.theme;choose(desired==='dark'?'light':'dark');});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)active?.();});
