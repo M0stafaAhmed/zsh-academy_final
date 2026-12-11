@@ -1355,28 +1355,24 @@ html{font-size:15px;scroll-padding-top:90px}body{background:var(--bg);color:var(
 @media(max-width:900px){:root{--sidebar-w:282px}.workbench-panel{padding-inline:11px}}
 @media(max-width:700px){:root{--sidebar-w:min(318px,92vw)}#sidebar.collapsed{width:64px!important;min-width:64px!important}#sidebar.collapsed .workbench-panel{display:none}.workbench-panel{padding-top:18px}.workbench-rail{padding-top:13px}}
 
-/* Theme sweep: two fully rendered, opaque views. Do not blend foreground and background. */
-:root[data-theme-sweep] #app,:root[data-theme-sweep] #app *{transition-property:none!important}
-:root[data-theme-sweep]::view-transition{pointer-events:none}
-:root[data-theme-sweep]::view-transition-group(root){animation:none}
-:root[data-theme-sweep]::view-transition-image-pair(root){isolation:isolate}
-:root[data-theme-sweep]::view-transition-old(root),:root[data-theme-sweep]::view-transition-new(root){mix-blend-mode:normal;opacity:1;animation:none}
-:root[data-theme-sweep]::view-transition-old(root){z-index:1}
-:root[data-theme-sweep]::view-transition-new(root){z-index:2}
-:root[data-theme-sweep=light]::view-transition-new(root){animation:academy-reveal-day 780ms cubic-bezier(.3,.05,.25,1) both}
-:root[data-theme-sweep=dark]::view-transition-new(root){animation:academy-reveal-night 780ms cubic-bezier(.3,.05,.25,1) both}
-@keyframes academy-reveal-day{from{clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%)}to{clip-path:polygon(-25% 0,100% 0,100% 100%,-5% 100%)}}
-@keyframes academy-reveal-night{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}to{clip-path:polygon(0 0,105% 0,125% 100%,0 100%)}}
-/* Compatibility path: precision shutters meet, switch the covered page, and open. */
-.theme-shutter{position:fixed;inset:0;overflow:hidden;z-index:10000;pointer-events:none;isolation:isolate}
-.shutter-blade{position:absolute;inset:0 auto 0;width:50.5%;background:#152a2d;will-change:transform}
-.shutter-left{left:0;transform:translateX(-101%);border-right:1px solid #72e0b7}
-.shutter-right{right:0;transform:translateX(101%);border-left:1px solid #72e0b7}
-.theme-shutter[data-target=light] .shutter-blade{background:#a4c7b5;border-color:#477b69}
-.shutter-seam{display:none;position:absolute;left:50%;top:0;bottom:0;width:1px;background:#72e0b7}
-.theme-shutter[data-covered=true] .shutter-seam{display:block;animation:shutter-seam 100ms ease-out both}
-@keyframes shutter-seam{from{opacity:1}to{opacity:0}}
-@media(prefers-reduced-motion:reduce){.theme-shutter{display:none!important}:root[data-theme-sweep]::view-transition-new(root){animation:none!important}}
+/* Orbital theme transition: circular snapshot reveal, with a separate signal-orbit layer. */
+:root[data-theme-transitioning] #app,:root[data-theme-transitioning] #app *{transition:none!important}
+:root[data-theme-transitioning]::view-transition{pointer-events:none}
+:root[data-theme-transitioning]::view-transition-group(root){animation:none;z-index:0}
+:root[data-theme-transitioning]::view-transition-image-pair(root){isolation:auto}
+:root[data-theme-transitioning]::view-transition-old(root),:root[data-theme-transitioning]::view-transition-new(root){animation:none;mix-blend-mode:normal;display:block}
+:root[data-theme-transitioning]::view-transition-old(root){z-index:1}
+:root[data-theme-transitioning]::view-transition-new(root){z-index:2}
+:root[data-theme-transitioning]::view-transition-group(theme-orbit){animation:none;z-index:3}
+:root[data-theme-transitioning]::view-transition-image-pair(theme-orbit){isolation:auto}
+:root[data-theme-transitioning]::view-transition-old(theme-orbit){display:none}
+:root[data-theme-transitioning]::view-transition-new(theme-orbit){animation:none;mix-blend-mode:normal;display:block;transform-origin:var(--theme-origin-x) var(--theme-origin-y)}
+.theme-orbit-layer{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;visibility:hidden;view-transition-name:none;z-index:-1}
+.theme-control[data-reveal-suppressed]::before{opacity:0!important;transform:scale(.05)!important}
+.theme-radial-fallback{position:fixed;inset:0;z-index:10000;pointer-events:none;will-change:clip-path}
+.theme-radial-fallback[data-target=dark]{background:#0c1518}
+.theme-radial-fallback[data-target=light]{background:#f4f5ef}
+@media(prefers-reduced-motion:reduce){.theme-radial-fallback{display:none!important}}
 /* Command palette */
 #search-dialog{width:min(680px,calc(100% - 24px));max-height:min(760px,87dvh);margin:6vh auto auto;padding:22px;overflow:hidden;border-radius:22px;box-shadow:0 25px 95px #0006}
 #search-dialog[open]{display:flex;flex-direction:column;gap:13px;animation:palette-enter .18s ease-out}
