@@ -2,6 +2,9 @@
 const THEME_KEY='zsh-academy-theme';
 const THEME_DURATION=720;
 function themeRadius(x,y,w,h){return Math.ceil(Math.hypot(Math.max(x,w-x),Math.max(y,h-y)))+4;}
+// A falling, gently curved signal curtain for the night palette.
+function nightCurtain(t){const v=Math.max(0,Math.min(1,t));const p=-18+140*v;const wave=[0,5,8,5,0,-5,-8,-5,0];return 'polygon(0% 0%,100% 0%,'+wave.map((offset,i)=>(100-i*12.5)+'% '+(p+offset*Math.sin(Math.PI*v))+'%').join(',')+')';}
+function themeFrames(target,x,y,r){return target==='dark'?Array.from({length:17},(_,i)=>({offset:i/16,clipPath:nightCurtain(i/16)})):[{clipPath:'circle(18px at '+x+'px '+y+'px)'},{clipPath:'circle('+r+'px at '+x+'px '+y+'px)'}];}
 function resolveAcademyTheme(value){return value==='light'?'light':'dark';}
 function lessonMatches(topic,query){const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);const text=[topic.title,topic.description,...topic.tags,...topic.sections.map(s=>s.heading)].join(' ').toLowerCase();return terms.every(t=>text.includes(t));}
 function initAppearance(){
@@ -20,11 +23,11 @@ function initAppearance(){
    if(typeof document.startViewTransition==='function'&&typeof root.animate==='function'){
     transition=document.startViewTransition(()=>apply(target));
     await transition.ready;
-    const animation=root.animate({clipPath:['circle(18px at '+x+'px '+y+'px)','circle('+r+'px at '+x+'px '+y+'px)']},{duration:THEME_DURATION,easing:'cubic-bezier(.2,.72,.16,1)',fill:'both',pseudoElement:'::view-transition-new(root)'});
+    const animation=root.animate(themeFrames(target,x,y,r),{duration:target==='dark'?850:THEME_DURATION,easing:'cubic-bezier(.2,.72,.16,1)',fill:'both',pseudoElement:'::view-transition-new(root)'});
     await animation.finished;await transition.finished;
    }else{
     layer=document.createElement('div');layer.className='signal-fallback';layer.dataset.target=target;layer.setAttribute('aria-hidden','true');document.body.appendChild(layer);
-    if(typeof layer.animate==='function'){const a=layer.animate([{clipPath:'circle(0px at '+x+'px '+y+'px)'},{clipPath:'circle('+r+'px at '+x+'px '+y+'px)'}],{duration:350,easing:'ease-in-out',fill:'forwards'});await a.finished;}
+    if(typeof layer.animate==='function'){const a=layer.animate(themeFrames(target,x,y,r),{duration:350,easing:'ease-in-out',fill:'forwards'});await a.finished;}
     apply(target);if(typeof layer.animate==='function')await layer.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'}).finished;
    }
   }catch(e){try{transition?.skipTransition();}catch(_){}apply(target);}
@@ -38,5 +41,6 @@ function initAppearance(){
  trigger.addEventListener('click',openSearch);document.getElementById('search-close').addEventListener('click',()=>dialog.close());input.addEventListener('input',renderSearch);results.addEventListener('click',e=>{if(e.target.closest('a'))dialog.close();});
  dialog.addEventListener('close',()=>trigger.focus());
  document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')&&!e.target?.isContentEditable&&!dialog.open){e.preventDefault();openSearch();}});
+ document.querySelector('.skip-link').addEventListener('click',e=>{e.preventDefault();const main=document.getElementById('content');main.focus();main.scrollIntoView({block:'start'});});
  const top=document.getElementById('back-to-top');function updateTop(){top.hidden=window.scrollY<360;}window.addEventListener('scroll',updateTop,{passive:true});updateTop();top.addEventListener('click',()=>window.scrollTo({top:0,behavior:reduced()?'instant':'smooth'}));
 }

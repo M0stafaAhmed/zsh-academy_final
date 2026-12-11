@@ -1312,3 +1312,23 @@ html{font-size:15px;scroll-padding-top:90px}body{background:var(--bg);color:var(
 @media(max-width:360px){.metric-grid{grid-template-columns:1fr}.branches-grid{grid-template-columns:1fr}.rl-topics{margin-left:20px}.hero-instrument{padding:7px}.academy-hero h1{font-size:1.9rem}.top-control{min-width:40px;height:40px}.breadcrumb a{max-width:82px;overflow:hidden;text-overflow:ellipsis}.level-count{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.signal-line{animation:none}.theme-control::before{transition:none}}
 @media print{#sidebar,#topbar,#footer,#back-to-top,#search-dialog,.cert-actions,.skip-link{display:none!important}#content{padding:0;margin:0;max-width:none}body{background:white;color:black}.certificate{background:white;color:black;box-shadow:none;border-color:#096b51}.cert-title,.cert-name,.cert-academy{color:#096b51}.cert-desc,.cert-disclaimer,.cert-footer{color:#333}.cert-level-tag{color:#233b36!important;background:#fff!important}}
+
+/* Phase 4 polish: mobile outline, themed legacy accents and finite transition directions. */
+.mobile-outline{display:none;margin-bottom:16px;border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface);color:var(--text)}
+.mobile-outline summary{font-weight:700;color:var(--accent);cursor:pointer;min-height:36px}
+.mobile-outline button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--text-dim);padding:9px;min-height:40px;cursor:pointer}
+.mobile-outline button:hover{background:var(--surface2);color:var(--accent)}
+.btn-complete.done,.btn-start-quiz.done,.quiz-score-badge{background:var(--tip-bg);color:var(--accent-green);border-color:var(--tip-border)}
+.section-body code,.data-table td code,.quiz-question code{color:var(--accent);background:var(--code-bg)}
+.code-block pre{background:var(--code-bg)}
+.copy-btn.copied{color:var(--on-accent);background:var(--accent)}
+.sb-branch-tag{color:var(--text-dim)!important}
+.level-check{color:var(--accent)!important}
+.rail-link:focus-visible{outline-offset:-3px}
+:root[data-theme=light] .btn-complete.locked{color:var(--text-dim)}
+:root[data-theme=light] .btn-start-quiz:hover{color:var(--on-accent)}
+:root[data-theme=light] .quiz-option.wrong .opt-letter{color:#fff}
+:root[data-theme=light] .cert-locked-icon{opacity:.85}
+:root[data-theme=light] .cert-corner{border-color:var(--accent)}
+@media(max-width:1150px){.mobile-outline{display:block}}
+@media(max-width:700px){body.mobile-nav-open #main::after{content:"";position:fixed;inset:0;background:#07131180;z-index:70;pointer-events:none}#sidebar.mobile-open{z-index:110}.mobile-nav-open #topbar{z-index:80}}

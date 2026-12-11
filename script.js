@@ -84,7 +84,7 @@ function updateSidebarProgress() {
   $('#ring-fill').style.strokeDashoffset = offset;
 
   // Color ring based on progress
-  const color = pct === 100 ? '#f0883e' : pct >= 70 ? '#3fb950' : '#58a6ff';
+  const color = pct === 100 ? 'var(--accent-orange)' : 'var(--accent)';
   $('#ring-fill').style.stroke = color;
 
   $('#ring-pct').textContent = pct + '%';
@@ -149,6 +149,8 @@ function setSidebarOpen(open) {
   const sidebar = $('#sidebar'), button = $('#sidebar-open-btn');
   const mobile = window.innerWidth <= 700;
   STATE.sidebarVisible = open;
+  sidebar.inert=!open;
+  document.body.classList.toggle('mobile-nav-open',mobile&&open);
   sidebar.classList.toggle('hidden',!open && !mobile);
   sidebar.classList.toggle('mobile-open',open && mobile);
   document.body.classList.toggle('sidebar-hidden',!open && !mobile);
@@ -159,6 +161,7 @@ function initSidebarControls() {
   $('#btn-hide-sidebar').addEventListener('click', () => setSidebarOpen(false));
   $('#btn-pin-sidebar').addEventListener('click', () => setSidebarPinned(!STATE.sidebarPinned));
   $('#sidebar-open-btn').addEventListener('click', () => setSidebarOpen(!STATE.sidebarVisible));
+  $('.rail-link,.academy-brand').forEach(a=>a.addEventListener('click',()=>{if(window.innerWidth<=700)setSidebarOpen(false);}));
   const mobile = window.matchMedia('(max-width: 700px)');
   setSidebarOpen(!mobile.matches);
   mobile.addEventListener('change', e => { setSidebarPinned(true); setSidebarOpen(!e.matches); });
@@ -247,7 +250,7 @@ function updateBreadcrumb(topic) {
     <span class="sep">/</span>
     <span class="crumb-current">${escHtml(topic.title)}</span>
     <span class="sep">·</span>
-    <span style="font-size:0.75rem;color:${lvl.color}">L${lvl.id}</span>`;
+    <span style="font-size:0.75rem;color:var(--accent)">L${lvl.id}</span>`;
 }
 
 /* ── Render home ─────────────────────────────────────── */
@@ -287,7 +290,7 @@ function renderTopic(topic) {
     <div class="topic-intro">${escHtml(topic.intro)}</div>
     ${topic.reviewPrerequisites ? `<div class="tip-box"><strong>Prerequisites:</strong> ${escHtml(topic.reviewPrerequisites)}</div>` : ''}`;
 
-  html += '<div class="lesson-workspace"><article class="lesson-main">';
+  html += '<details class="mobile-outline"><summary>On this page</summary>'+topic.sections.map((s,i)=>'<button type="button" data-jump="lesson-section-'+i+'">'+escHtml(s.heading)+'</button>').join('')+'<button type="button" data-jump="lesson-practice">Practice & application</button></details><div class="lesson-workspace"><article class="lesson-main">';
   topic.sections.forEach((sec,i) => {html += '<div id="lesson-section-'+i+'" class="lesson-anchor">'+renderSection(sec)+'</div>';});
 
   const practice = LESSON_PRACTICE[topic.id];
@@ -366,8 +369,10 @@ function attachCopyHandler(btn) {
 
 /* ── Quiz logic ──────────────────────────────────────── */
 let quizState = {};
+let quizReturnFocus = null;
 
 function openQuiz(levelId) {
+  if (!$('#quiz-overlay').classList.contains('open')) quizReturnFocus = document.activeElement;
   const questions = makeAttempt(levelId);
   if (questions.length!==4) return;
   rememberAttempt(levelId,questions);
@@ -455,7 +460,7 @@ function showQuizResults() {
 
   const modal = $('#quiz-modal');
   const icon = passed ? '🏆' : pct >= 50 ? '📊' : '❌';
-  const color = passed ? '#3fb950' : pct >= 50 ? '#d2991d' : '#ff7b72';
+  const color = passed ? 'var(--accent-green)' : pct >= 50 ? 'var(--accent-orange)' : 'var(--accent-red)';
   const msg = passed
     ? 'Assessment passed. You may mark this level complete; a short assessment is not evidence of comprehensive mastery.'
     : pct >= 50
@@ -482,11 +487,13 @@ function closeQuiz() {
   $('#quiz-overlay').classList.remove('open');
   $('#app').inert=false;
   quizState = {};
+  const returnFocus=quizReturnFocus;quizReturnFocus=null;
   // Refresh topic view to update quiz button state
   if (STATE.currentTopic) {
     const topic = TOPICS.find(t => t.id === STATE.currentTopic);
     if (topic) renderTopic(topic);
-  }
+    $('#btn-open-quiz-'+topic.level)?.focus();
+  } else {renderHome();if(returnFocus?.isConnected)returnFocus.focus();else $('#content').focus();}
 }
 
 /* ── Level completion ────────────────────────────────── */
@@ -569,7 +576,7 @@ function renderCertificate() {
           <div class="cert-footer">
             <div>
               <div class="cert-sig">// Zsh Academy</div>
-              <div style="font-size:0.68rem;color:#484f58;margin-top:2px">Three branches · Seven levels</div>
+              <div style="font-size:0.68rem;color:var(--text-dim);margin-top:2px">Three branches · Seven levels</div>
             </div>
             <div class="cert-date">${today}</div>
           </div>
