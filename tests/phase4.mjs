@@ -11,7 +11,7 @@ for(const id of ['theme-toggle','search-dialog','search-trigger','back-to-top','
 for(const marker of ['academy-hero','metric-grid','lesson-workspace','lesson-outline','assessment-grid','prefers-reduced-motion','data-theme=light','theme-signal'])assert.ok(css.includes(marker));
 for(const marker of ['curriculum-section','assessments-section','practice-form','lesson-pagination','curriculum-review'])assert.ok(js.includes(marker));
 assert.ok(html.includes('href="favicon.svg"'));assert.ok(read('build.mjs').includes("'favicon.svg'"));
-assert.ok(!appearance.includes('document.startViewTransition'));assert.ok(appearance.includes('theme-signal'));assert.ok(css.includes('@keyframes night-wave'));assert.ok(css.includes('@keyframes daylight-wash'));
+assert.ok(!appearance.includes('document.startViewTransition'));assert.ok(appearance.includes('theme-signal'));assert.ok(css.includes('@keyframes signal-scan'));assert.ok(css.includes('@keyframes signal-bloom'));assert.ok(css.includes('@property --bg'));
 console.log('PASS phase 4: transition radius at four viewport sizes, theme normalization, search, UI hooks and asset contracts.');
 
 assert.ok(!js.includes("$('.rail-link,.academy-brand').forEach"));
@@ -19,3 +19,5 @@ assert.ok(!js.includes("$('.rail-link,.academy-brand').forEach"));
 const {rankPalette,paletteItems}=new Function(appearance+'\nreturn {rankPalette,paletteItems}')();
 const idx=paletteItems([{id:'demo',title:'Arrays',description:'Parameters',level:2,tags:['array'],sections:[{heading:'Array indexing',body:'native shell'}]}]);
 assert.equal(idx.length,6);assert.equal(rankPalette(idx,'indexing','section')[0].href,'#topic/demo/0');assert.equal(rankPalette(idx,'arrays','lesson')[0].href,'#topic/demo');assert.equal(rankPalette(idx,'absent').length,0);assert.ok(html.includes('id="level-selector"'));assert.ok(html.includes('role="combobox"'));assert.ok(js.includes('selectSidebarLevel'));
+
+assert.ok(!html.includes('id="btn-hide-sidebar"'));assert.ok(html.indexOf('id="btn-pin-sidebar"')<html.indexOf('class="rail-nav"'));assert.ok(css.includes('flex:0 0 auto;min-height:64px'));assert.ok(appearance.includes('highlightPaletteText'));

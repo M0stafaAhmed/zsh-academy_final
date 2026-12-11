@@ -109,14 +109,17 @@ function setSidebarPinned(pinned) {
   const button = $('#btn-pin-sidebar');
   $('#sidebar').classList.toggle('collapsed', !pinned);
   $('#workbench-panel').inert=!pinned;
-  button.title=pinned?'Collapse curriculum panel':'Expand curriculum panel';
+  const mobile=window.innerWidth<=700;
+  button.title=mobile?'Dismiss navigation':pinned?'Collapse curriculum panel':'Expand curriculum panel';
+  button.setAttribute('aria-expanded',String(pinned));
   button.classList.toggle('active',pinned);
   button.setAttribute('aria-pressed',String(pinned));
-  button.setAttribute('aria-label',pinned ? 'Collapse navigation' : 'Expand navigation');
+  button.setAttribute('aria-label',mobile?'Dismiss navigation':pinned?'Collapse curriculum panel':'Expand curriculum panel');
 }
 function setSidebarOpen(open) {
   const sidebar = $('#sidebar'), button = $('#sidebar-open-btn');
   const mobile = window.innerWidth <= 700;
+  if(!mobile)open=true;
   STATE.sidebarVisible = open;
   sidebar.inert=!open;
   document.body.classList.toggle('mobile-nav-open',mobile&&open);
@@ -127,14 +130,12 @@ function setSidebarOpen(open) {
   button.setAttribute('aria-expanded',String(open));
 }
 function initSidebarControls() {
-  $('#btn-hide-sidebar').addEventListener('click', () => setSidebarOpen(false));
-  $('#btn-pin-sidebar').addEventListener('click', () => setSidebarPinned(!STATE.sidebarPinned));
+  $('#btn-pin-sidebar').addEventListener('click', () => {if(window.innerWidth<=700){setSidebarOpen(false);$('#sidebar-open-btn').focus();}else setSidebarPinned(!STATE.sidebarPinned);});
   $('#sidebar-open-btn').addEventListener('click', () => setSidebarOpen(!STATE.sidebarVisible));
   document.querySelectorAll('.rail-link,.academy-brand,.resume-side').forEach(a=>a.addEventListener('click',()=>{if(window.innerWidth<=700)setSidebarOpen(false);}));
   const mobile = window.matchMedia('(max-width: 700px)');
-  if(mobile.matches)setSidebarPinned(true);else try{setSidebarPinned(localStorage.getItem('zsh-sidebar-expanded')!=='false')}catch(e){}
-  setSidebarOpen(!mobile.matches);
-  mobile.addEventListener('change', e => { setSidebarPinned(true); setSidebarOpen(!e.matches); });
+  function restorePanel(){let expanded=true;try{expanded=localStorage.getItem('zsh-sidebar-expanded')!=='false'}catch(e){}setSidebarPinned(mobile.matches||expanded);setSidebarOpen(!mobile.matches);}
+  restorePanel();mobile.addEventListener('change',restorePanel);
 }
 function setPageClass(page) {
   document.body.classList.remove('show-topic','show-certificate','cert-unlocked');
