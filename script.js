@@ -323,7 +323,8 @@ function renderTopic(topic) {
       <div class="desc">${escHtml(topic.description)}</div>
       <div class="topic-tags">${topic.tags.map(t=>`<span class="tag">#${t}</span>`).join('')}</div>
     </div>
-    <div class="topic-intro">${escHtml(topic.intro)}</div>`;
+    <div class="topic-intro">${escHtml(topic.intro)}</div>
+    ${topic.reviewPrerequisites ? `<div class="tip-box"><strong>Prerequisites:</strong> ${escHtml(topic.reviewPrerequisites)}</div>` : ''}`;
 
   topic.sections.forEach(sec => {
     html += renderSection(sec);
@@ -349,6 +350,7 @@ function renderSection(sec) {
   let html = `<div class="content-section">
     <div class="section-h2"><span class="hash">#</span> ${escHtml(sec.heading)}</div>`;
 
+  if (sec.review) html += `<div class="tip-box curriculum-review"><strong>${escHtml(sec.review.status)}</strong><p>${escHtml(sec.review.note)}</p>${sec.review.sources.map(s=>`<a href="${escHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escHtml(s.name)}</a>`).join(' · ')}</div>`;
   if (sec.body) html += `<div class="section-body">${escHtml(sec.body).replace(/`([^`]+)`/g,'<code>$1</code>')}</div>`;
   if (sec.table) html += renderTable(sec.table);
   if (sec.code) html += renderCode(sec.code);
@@ -419,6 +421,7 @@ function renderQuizQuestion() {
     <div class="quiz-progress-bar"><div class="quiz-progress-fill" style="width:${pct}%"></div></div>
     <div class="quiz-q-num">Question ${current + 1} of ${total}</div>
     <div class="quiz-question">${escHtml(q.q).replace(/`([^`]+)`/g, '<code>$1</code>')}</div>
+    ${q.reviewStatus ? `<p class="quiz-q-num">${escHtml(q.reviewStatus)}</p>` : ''}
     <div class="quiz-options" id="quiz-opts">
       ${q.opts.map((opt, i) => `
         <button class="quiz-option" onclick="selectOption(${i})" data-idx="${i}">

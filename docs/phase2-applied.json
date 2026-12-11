@@ -1,0 +1,56 @@
+{
+  "baseline": "862f4dbd92ba3a6c692a4dc95a0312a870bba185",
+  "originalBlobs": {
+    "curriculum": "c749fdeb6dd7f2dd2c0b7b2f29322deb6a40881b",
+    "quizzes": "1373e528ce39498d742bd90e71b67f9d66ab3734"
+  },
+  "sectionCorrections": [
+    "terminal-basics:2",
+    "terminal-basics:3",
+    "terminal-basics:4",
+    "pipes-redirects:2",
+    "pipes-redirects:3",
+    "text-tools:2",
+    "text-tools:3",
+    "variables:3",
+    "conditionals:2",
+    "loops:2",
+    "functions:2",
+    "glob-patterns:1",
+    "glob-patterns:2",
+    "setopt:2",
+    "traps:1",
+    "traps:2",
+    "advanced-expansion:1",
+    "zsh-modules:3"
+  ],
+  "questionCorrections": [
+    "0:1",
+    "0:4",
+    "1:2",
+    "2:2",
+    "3:4",
+    "4:4",
+    "5:3",
+    "6:2",
+    "6:4"
+  ],
+  "coverage": {
+    "topics": 18,
+    "sections": 48,
+    "questions": 28,
+    "sectionStatuses": {
+      "partial": 14,
+      "correction": 18,
+      "documented": 7,
+      "scope-limited": 9
+    },
+    "questionStatuses": {
+      "correction": 9,
+      "partial": 5,
+      "documented": 10,
+      "scope-limited": 4
+    }
+  },
+  "scope": "Learner-facing correction/qualification and visible review notices. Historical operational examples not enhanced or executed. Unsafe historical cleanup example explicitly marked not to run; original text retained. No runtime certification."
+}
