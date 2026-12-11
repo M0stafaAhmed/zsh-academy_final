@@ -28,7 +28,7 @@ function initAppearance(){
  const root=document.documentElement,toggle=document.getElementById('theme-toggle'),label=document.getElementById('theme-label');
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>motion.matches;
  const orbit=document.createElementNS('http://www.w3.org/2000/svg','svg');
- orbit.id='theme-orbit-layer';orbit.setAttribute('aria-hidden','true');orbit.setAttribute('focusable','false');orbit.setAttribute('preserveAspectRatio','none');orbit.style.viewTransitionName='none';orbit.style.visibility='hidden';document.body.appendChild(orbit);
+ orbit.id='theme-orbit-layer';orbit.classList.add('theme-orbit-layer');orbit.setAttribute('aria-hidden','true');orbit.setAttribute('focusable','false');orbit.setAttribute('preserveAspectRatio','none');orbit.style.viewTransitionName='none';orbit.style.visibility='hidden';document.body.appendChild(orbit);
  let active=null,activeTarget=null,queued=null;
  function apply(target,persist=true){target=resolveAcademyTheme(target);root.dataset.theme=target;label.textContent=target==='dark'?'Light':'Dark';toggle.setAttribute('aria-label','Switch to '+label.textContent.toLowerCase()+' theme');const meta=document.getElementById('theme-meta');if(meta)meta.content=target==='dark'?'#0d1719':'#f4f5ef';if(persist)try{localStorage.setItem(THEME_KEY,target)}catch(e){}}
  apply(root.dataset.theme,false);

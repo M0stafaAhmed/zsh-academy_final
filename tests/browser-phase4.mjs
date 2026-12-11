@@ -38,6 +38,7 @@ try{
   const origin=await page.locator('#theme-toggle').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};});
   await page.locator('#theme-toggle').click();
   await page.waitForFunction(()=>{const a=document.getAnimations();return a.some(x=>x.effect?.pseudoElement==='::view-transition-new(root)')&&a.some(x=>x.effect?.pseudoElement==='::view-transition-new(theme-orbit)');});
+  const orbitRect=await page.locator('#theme-orbit-layer').boundingBox();assert.ok(orbitRect&&Math.abs(orbitRect.x)<1&&Math.abs(orbitRect.y)<1&&Math.abs(orbitRect.width-1366)<1&&Math.abs(orbitRect.height-720)<1,'orbit overlay must cover the viewport: '+JSON.stringify(orbitRect));
   await page.waitForTimeout(400);const middle=await capture(target+'-mid');
   await page.waitForFunction(expected=>!document.documentElement.hasAttribute('data-theme-transitioning')&&document.documentElement.dataset.theme===expected,target);
   await page.waitForTimeout(50);const after=await capture(target+'-after');
@@ -87,7 +88,7 @@ try{
   await fallback.locator('.theme-radial-fallback').waitFor({state:'detached'});
   assert.equal(await fallback.locator('html').getAttribute('data-theme'),target);
  }
- await fallback.close();console.log('PASS real Chromium: forced compatibility shutters cover entire viewport at palette handoff in both directions');
+ await fallback.close();console.log('PASS real Chromium: forced compatibility radial cover-and-reveal in both directions');
  async function checkRows(){const boxes=await page.locator('#search-results [role=option]').evaluateAll(rows=>rows.map(r=>{const b=r.getBoundingClientRect(),title=r.querySelector('b').getBoundingClientRect(),sub=r.querySelector('small').getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height,titleBottom:title.bottom,subTop:sub.top,subBottom:sub.bottom};}));assert.ok(boxes.length>0);for(let i=0;i<boxes.length;i++){const b=boxes[i];assert.ok(b.height>=56&&b.titleBottom<=b.subTop+1&&b.subBottom<=b.bottom+1,'clipped text '+JSON.stringify(b));if(i)assert.ok(b.top>=boxes[i-1].bottom+4,'overlapping rows');}}
  for(const [width,height] of [[1366,720],[800,600],[390,720],[320,568]]){
    await page.setViewportSize({width,height});await page.keyboard.press('Control+k');
@@ -102,8 +103,8 @@ try{
  await page.keyboard.press('Control+k');await page.locator('#lesson-search').fill('array');await page.locator('[data-scope="section"]').click();assert.ok(await page.locator('#search-results [role=option]').count()>0);assert.ok(await page.locator('#search-results mark').count()>0);await checkRows();
  await page.keyboard.press('ArrowDown');assert.ok(await page.locator('#lesson-search').getAttribute('aria-activedescendant'));await page.keyboard.press('Enter');await page.waitForURL(/#topic\/[^/]+\/\d+$/);
  await page.locator('.lesson-workspace').waitFor({state:'visible',timeout:5000});const section=page.url().split('/').pop();assert.ok(await page.locator('#lesson-section-'+section).isVisible());assert.ok(await page.locator('.lesson-workspace').isVisible());console.log('PASS real Chromium: persistent rail, level selector, command palette keyboard section route rendered');
- await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#theme-toggle').click();assert.equal(await page.locator('.theme-radial-fallback').count(),0);assert.equal(await page.locator('html').getAttribute('data-theme-transitioning'),null);assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
- await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#theme-toggle').click();assert.equal(await page.locator('.theme-radial-fallback').count(),0);assert.equal(await page.locator('html').getAttribute('data-theme-transitioning'),null);assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
  for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:844});await page.goto(url);await page.locator('.topic-card').first().waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'home overflow '+width);}
  await page.setViewportSize({width:390,height:844});await page.goto(url);await page.locator('#sidebar-open-btn').click();assert.ok(await page.locator('#sidebar').evaluate(e=>e.classList.contains('mobile-open')));await page.locator('#level-selector button').nth(2).click();await page.locator('#sb-nav .level-group:visible .topic-link').first().click();await page.waitForURL(/#topic\//);assert.equal(await page.locator('#sidebar').evaluate(e=>e.classList.contains('mobile-open')),false);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
  console.log('PASS real Chromium: reduced motion, theme reload, four viewport home widths, mobile lesson navigation, no page errors');
