@@ -177,11 +177,15 @@ function applyRoute() {
     const id = hash.slice(7);
     if (TOPICS.some(t=>t.id===id)) showTopic(id,false);
     else showHome(false);
+  } else if (hash==='#curriculum'||hash==='#assessments') {
+    showHome(false);
+    document.getElementById(hash.slice(1)+'-section')?.scrollIntoView({block:'start'});
   } else showHome(false);
+  document.querySelectorAll('.rail-link').forEach(a=>{const active=a.getAttribute('href')===(hash||'#home');if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
 }
-/* ── Routing: show home ──────────────────────────────── */
+ /* ── Routing: show home ──────────────────────────────── */
 function showHome(route = true) {
-  if (route) navigateTo('#home');
+  if (route) {navigateTo('#home');return;}
   STATE.currentTopic = null;
   setPageClass('');
   updateSidebarProgress();
@@ -194,7 +198,7 @@ function showHome(route = true) {
 function showTopic(id, route = true) {
   const topic = TOPICS.find(t => t.id === id);
   if (!topic) return;
-  if (route) navigateTo('#topic/' + id);
+  if (route && window.location.hash !== '#topic/'+id) {navigateTo('#topic/'+id);return;}
   if (window.innerWidth <= 700) setSidebarOpen(false);
   STATE.currentTopic = id;
   visitLesson(id);
@@ -212,7 +216,7 @@ function showTopic(id, route = true) {
 
 /* ── Routing: show certificate ───────────────────────── */
 function showCertificate(route = true) {
-  if (route) navigateTo('#certificate');
+  if (route && window.location.hash !== '#certificate') {navigateTo('#certificate');return;}
   STATE.currentTopic = null;
   setPageClass('show-certificate');
   const pct = getTotalProgress();
@@ -248,65 +252,19 @@ function updateBreadcrumb(topic) {
 
 /* ── Render home ─────────────────────────────────────── */
 function renderHome() {
-  const page = $('#page-home');
-  const totalTopics = TOPICS.length;
-  const totalSections = TOPICS.reduce((a,t) => a + t.sections.length, 0);
-
-  let html = `
-    <div class="home-hero">
-      <div class="home-prompt">% man zsh-academy</div>
-      <h1>Zsh Mastery Academy</h1>
-      <p>A comprehensive, structured curriculum from terminal survival to professional pentest automation. Three branches. Seven levels. No shortcuts.</p>
-      <div class="stats-row">
-        <div class="stat-item"><div class="stat-val">${totalTopics}</div><div class="stat-lbl">Topics</div></div>
-        <div class="stat-item"><div class="stat-val">3</div><div class="stat-lbl">Branches</div></div>
-        <div class="stat-item"><div class="stat-val">7</div><div class="stat-lbl">Mastery Levels</div></div>
-        <div class="stat-item"><div class="stat-val">${totalSections}</div><div class="stat-lbl">Content Sections</div></div>
-        <div class="stat-item"><div class="stat-val">${getTotalProgress()}%</div><div class="stat-lbl">Progress</div></div>
-      </div>
-    </div>
-
-    <div class="tip-box"><strong>Learning progress:</strong> ${LEARNING.completed.length}/${TOPICS.length} lessons · ${LEARNING.practiced.length}/${TOPICS.length} exercises completed. <a href="#topic/${resumeTopic()}">Resume lesson →</a>${LEARNING.notice ? `<p role="status">${escHtml(LEARNING.notice)}</p>` : ''}<p>Lesson progress is separate from historical level completion and certificates.</p></div>
-    <div style="margin-bottom:2.5rem">
-      <div class="section-label">Curriculum Branches</div>
-      <div class="branches-grid">`;
-
-  Object.entries(BRANCHES).forEach(([key, b]) => {
-    const cnt = TOPICS.filter(t => t.branch === key).length;
-    html += `<div class="branch-card" style="border-color:${b.color}22">
-      <div class="branch-icon">${b.icon}</div>
-      <div class="branch-name" style="color:${b.color}">${b.label}</div>
-      <div class="branch-count">${cnt} topics</div>
-    </div>`;
-  });
-
-  html += `</div></div><div class="section-label">Mastery Roadmap</div><div class="roadmap">`;
-
-  LEVELS.forEach(lvl => {
-    const lvlTopics = TOPICS.filter(t => t.level === lvl.id);
-    const isDone = isLevelComplete(lvl.id);
-    html += `
-      <div class="roadmap-level">
-        <div class="rl-header">
-          <div class="rl-dot ${isDone ? 'done-dot' : ''}" style="background:${lvl.bg};border-color:${lvl.color};color:${lvl.color}">${isDone ? '✓' : lvl.id}</div>
-          <div class="rl-name" style="color:${lvl.color}">${lvl.label}</div>
-          <div class="rl-line"></div>
-        </div>
-        <div class="rl-topics">`;
-    lvlTopics.forEach(t => {
-      const b = BRANCHES[t.branch];
-      html += `<a class="topic-card" href="#topic/${t.id}" style="border-color:${isDone ? b.color+'33' : ''}">
-        <div class="tc-head"><span class="tc-icon">${b.icon}</span><span class="tc-title">${escHtml(t.title)}</span></div>
-        <div class="tc-desc">${escHtml(t.description)}</div>
-        <div class="tc-desc">${LEARNING.completed.includes(t.id) ? "Lesson complete" : "Not completed"}${LEARNING.practiced.includes(t.id) ? " · Practice passed" : ""}</div>
-        <div class="tc-tags">${t.tags.slice(0,3).map(tg=>`<span class="tc-tag">#${tg}</span>`).join('')}</div>
-      </a>`;
-    });
-    html += `</div></div>`;
-  });
-
-  html += `</div>`;
-  page.innerHTML = html;
+  const page=$('#page-home'), next=TOPICS.find(t=>t.id===resumeTopic())||TOPICS[0];
+  const completed=LEARNING.completed.length, practiced=LEARNING.practiced.length;
+  const metric=(label,n,total)=>'<div class="learning-metric"><span>'+label+'</span><strong>'+n+'<small> / '+total+'</small></strong><progress value="'+n+'" max="'+total+'"></progress></div>';
+  let html = '<section class="academy-hero"><div class="hero-copy"><span class="eyebrow"><span class="live-dot"></span> THE SHELL ENGINEERING WORKSPACE</span><h1>Master the shell.<br><span>Think in systems.</span></h1><p>From terminal fluency to advanced Zsh engineering. Learn, practice and assess your progress at your own pace.</p><div class="hero-actions"><a class="primary-action" href="#topic/'+next.id+'">Continue learning <span aria-hidden="true">→</span></a><a class="secondary-action" href="#curriculum">Explore curriculum</a></div></div><div class="hero-instrument" aria-hidden="true"><svg viewBox="0 0 360 240" class="signal-diagram"><defs><linearGradient id="signal-grad"><stop stop-color="var(--accent)" stop-opacity=".1"/><stop offset=".55" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-purple)"/></linearGradient></defs><g stroke="var(--border2)" stroke-width="1" fill="none"><path d="M10 40H350M10 80H350M10 120H350M10 160H350M10 200H350M40 10V230M80 10V230M120 10V230M160 10V230M200 10V230M240 10V230M280 10V230M320 10V230"/><circle cx="180" cy="120" r="82"/><circle cx="180" cy="120" r="61" stroke-dasharray="3 6"/></g><path class="signal-line" d="M10 155H68L95 94H140L162 153 204 58 235 120H285L314 83H350" fill="none" stroke="url(#signal-grad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="var(--accent)"><circle cx="95" cy="94" r="4"/><circle cx="204" cy="58" r="4"/><circle cx="314" cy="83" r="4"/></g><path d="M152 91H205L157 151H211" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/><text x="18" y="24" fill="var(--text-dim)" font-size="10" font-family="monospace">ZSH / LEARNING SIGNAL</text><text x="18" y="224" fill="var(--text-dim)" font-size="10" font-family="monospace">01 — CONCEPT → PRACTICE → MASTERY</text></svg><div class="instrument-caption"><span>18 LESSONS</span><span>7 LEVELS</span><span>105 QUESTIONS</span></div></div></section>';
+  html+='<section class="dashboard-progress"><div class="dash-title"><span class="eyebrow">YOUR WORKSPACE</span><h2>Learning progress</h2></div><div class="metric-grid">'+metric('Lessons completed',completed,TOPICS.length)+metric('Practice passed',practiced,TOPICS.length)+metric('Levels completed',STATE.completedLevels.size,7)+'</div><div class="resume-panel"><div><small>CONTINUE WHERE YOU LEFT OFF</small><h3>'+escHtml(next.title)+'</h3><p>Level '+next.level+' · '+escHtml(LEVELS[next.level].label)+'</p></div><a class="primary-action" href="#topic/'+next.id+'">Resume lesson →</a></div>'+(LEARNING.notice?'<p role="status">'+escHtml(LEARNING.notice)+'</p>':'')+'</section>';
+  html+='<section class="curriculum-section" id="curriculum-section"><div class="dash-title"><span class="eyebrow">THE LEARNING PATH</span><h2>Curriculum</h2><p>Seven levels, three branches. Every lesson includes practice and a guided application exercise.</p></div><div class="branches-grid">';
+  for(const [key,b] of Object.entries(BRANCHES)){const ts=TOPICS.filter(t=>t.branch===key);html+='<article class="branch-card"><span class="branch-index">'+String(Object.keys(BRANCHES).indexOf(key)+1).padStart(2,'0')+'</span><div class="branch-name">'+escHtml(b.label)+'</div><div class="branch-count">'+ts.length+' lessons · '+ts.filter(t=>LEARNING.completed.includes(t.id)).length+' complete</div></article>';}
+  html+='</div><div class="roadmap">';
+  for(const lvl of LEVELS){const ts=TOPICS.filter(t=>t.level===lvl.id),done=isLevelComplete(lvl.id);html+='<section class="roadmap-level" data-level="'+lvl.id+'"><div class="rl-header"><div class="rl-dot '+(done?'done-dot':'')+'">'+(done?'✓':'0'+lvl.id)+'</div><div class="rl-title"><small>LEVEL '+lvl.id+'</small><h3 class="rl-name">'+escHtml(lvl.label)+'</h3></div><div class="rl-line"></div><span class="level-count">'+ts.filter(t=>LEARNING.completed.includes(t.id)).length+'/'+ts.length+' lessons</span></div><div class="rl-topics">';
+  for(const t of ts){const done=LEARNING.completed.includes(t.id);html+='<a class="topic-card" href="#topic/'+t.id+'"><div class="tc-head"><span class="topic-glyph" aria-hidden="true">›_</span><span class="lesson-state">'+(done?'Complete':'Lesson')+'</span></div><h4 class="tc-title">'+escHtml(t.title)+'</h4><div class="tc-desc">'+escHtml(t.description)+'</div><div class="topic-bottom"><span>'+t.sections.length+' sections'+(LEARNING.practiced.includes(t.id)?' · Practice passed':'')+'</span><span aria-hidden="true">↗</span></div></a>';}html+='</div></section>';}
+  html+='</div></section><section id="assessments-section"><div class="dash-title"><span class="eyebrow">CHECK YOUR KNOWLEDGE</span><h2>Assessments</h2><p>Four questions per attempt · 75% to pass · randomized from 15 questions per level.</p></div><div class="assessment-grid">';
+  for(const l of LEVELS){const last=STATE.quizScores[l.id];html+='<article class="assessment-card"><small>LEVEL '+l.id+'</small><h3>'+escHtml(l.label)+'</h3><p>'+(last?'Last attempt: '+last.score+'/'+last.total:'Not attempted')+'</p><button class="secondary-action" onclick="openQuiz('+l.id+')">'+(isLevelQuizPassed(l.id)?'Practice again':'Start assessment')+' →</button></article>';}
+  page.innerHTML=html+'</div></section>';
 }
 
 /* ── Render topic ────────────────────────────────────── */
@@ -329,12 +287,11 @@ function renderTopic(topic) {
     <div class="topic-intro">${escHtml(topic.intro)}</div>
     ${topic.reviewPrerequisites ? `<div class="tip-box"><strong>Prerequisites:</strong> ${escHtml(topic.reviewPrerequisites)}</div>` : ''}`;
 
-  topic.sections.forEach(sec => {
-    html += renderSection(sec);
-  });
+  html += '<div class="lesson-workspace"><article class="lesson-main">';
+  topic.sections.forEach((sec,i) => {html += '<div id="lesson-section-'+i+'" class="lesson-anchor">'+renderSection(sec)+'</div>';});
 
   const practice = LESSON_PRACTICE[topic.id];
-  if(practice) html += `<section class="content-section"><div class="section-h2">Learning objective</div><p>${escHtml(practice.objective)}</p><div class="section-h2">Practice — prediction task</div><p>${escHtml(practice.prompt)}</p><form id="practice-form"><label for="practice-answer">Your answer</label> <input id="practice-answer" required autocomplete="off" class="practice-input"><button type="submit" class="btn-quiz-action btn-secondary">Check answer</button></form><p id="practice-feedback" role="status">${LEARNING.practiced.includes(topic.id)?'Previously passed.':''}</p><a href="${escHtml(practice.source)}" target="_blank" rel="noopener noreferrer">Reference</a>${practice.lab?`<div class="section-h2">Apply it — local exercise</div><p>${escHtml(practice.lab.task)}</p>${practice.lab.code?renderCode({lang:"zsh",text:practice.lab.code}):""}<details><summary>Expected observation / self-check</summary><p>${escHtml(practice.lab.expected)}</p></details><p>Run local examples only in a disposable native Zsh session. This academy does not execute shell commands or verify terminal output automatically.</p>`:""}</section>`;
+  if(practice) html += `<section class="content-section" id="lesson-practice"><div class="section-h2">Learning objective</div><p>${escHtml(practice.objective)}</p><div class="section-h2">Practice — prediction task</div><p>${escHtml(practice.prompt)}</p><form id="practice-form"><label for="practice-answer">Your answer</label> <input id="practice-answer" required autocomplete="off" class="practice-input"><button type="submit" class="btn-quiz-action btn-secondary">Check answer</button></form><p id="practice-feedback" role="status">${LEARNING.practiced.includes(topic.id)?'Previously passed.':''}</p><a href="${escHtml(practice.source)}" target="_blank" rel="noopener noreferrer">Reference</a>${practice.lab?`<div class="section-h2">Apply it — local exercise</div><p>${escHtml(practice.lab.task)}</p>${practice.lab.code?renderCode({lang:"zsh",text:practice.lab.code}):""}<details><summary>Expected observation / self-check</summary><p>${escHtml(practice.lab.expected)}</p></details><p>Run local examples only in a disposable native Zsh session. This academy does not execute shell commands or verify terminal output automatically.</p>`:""}</section>`;
   html += `<div class="tip-box"><button type="button" class="btn-quiz-action btn-secondary" id="finish-lesson" ${LEARNING.completed.includes(topic.id)?'disabled':''}>${LEARNING.completed.includes(topic.id)?'Lesson complete':'Mark lesson complete'}</button> <span id="lesson-status" role="status">${escHtml(LEARNING.notice)}</span></div>`;
   // Quiz section
   const quizData = QUIZZES[topic.level];
@@ -348,7 +305,10 @@ function renderTopic(topic) {
       ${quizScore ? `<div class="quiz-score-badge visible">Score: ${quizScore.score}/${quizScore.total} — ${quizScore.passed ? '✓ Passed' : '✗ Try again'}</div>` : ''}
     </div>`;
 
+  const pos=TOPICS.findIndex(t=>t.id===topic.id), prev=TOPICS[pos-1],next=TOPICS[pos+1];
+  html += '<nav class="lesson-pagination" aria-label="Adjacent lessons">'+(prev?'<a class="secondary-action" href="#topic/'+prev.id+'">← '+escHtml(prev.title)+'</a>':'<a class="secondary-action" href="#home">← Dashboard</a>')+(next?'<a class="primary-action" href="#topic/'+next.id+'">'+escHtml(next.title)+' →</a>':'<a class="primary-action" href="#assessments">Assessments →</a>')+'</nav></article><aside class="lesson-outline"><div class="outline-inner"><span class="eyebrow">ON THIS PAGE</span><h3>Lesson outline</h3>'+topic.sections.map((s,i)=>'<button type="button" data-jump="lesson-section-'+i+'">'+escHtml(s.heading)+'</button>').join('')+'<button type="button" data-jump="lesson-practice">Practice & application</button><div class="outline-status">'+(LEARNING.completed.includes(topic.id)?'Lesson completed':'In progress')+'</div></div></aside></div>';
   page.innerHTML = html;
+  page.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('click',()=>document.getElementById(btn.dataset.jump)?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})));
   page.querySelectorAll('.copy-btn').forEach(attachCopyHandler);
   const form = page.querySelector('#practice-form');
   if(form) form.addEventListener('submit', e=>{e.preventDefault();const result=practiceAnswer(topic.id,page.querySelector('#practice-answer').value);if(result)page.querySelector('#practice-feedback').textContent=(result.ok?'Correct. ':'Not yet. Expected: '+result.expected+'. ')+result.feedback+(LEARNING.notice?' '+LEARNING.notice:'');});
@@ -359,7 +319,7 @@ function renderSection(sec) {
   let html = `<div class="content-section">
     <div class="section-h2"><span class="hash">#</span> ${escHtml(sec.heading)}</div>`;
 
-  if (sec.review) html += `<div class="tip-box curriculum-review"><strong>${escHtml(sec.review.status)}</strong><p>${escHtml(sec.review.note)}</p>${sec.review.sources.map(s=>`<a href="${escHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escHtml(s.name)}</a>`).join(' · ')}</div>`;
+  if (sec.review) html += `<details class="tip-box curriculum-review" ${sec.review.status.includes("Operational")||sec.review.note.includes("Do not")?"open":""}><summary>${escHtml(sec.review.status)}</summary><p>${escHtml(sec.review.note)}</p>${sec.review.sources.map(s=>`<a href="${escHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escHtml(s.name)}</a>`).join(' · ')}</details>`;
   if (sec.body) html += `<div class="section-body">${escHtml(sec.body).replace(/`([^`]+)`/g,'<code>$1</code>')}</div>`;
   if (sec.table) html += renderTable(sec.table);
   if (sec.code) html += renderCode(sec.code);
@@ -414,6 +374,8 @@ function openQuiz(levelId) {
   quizState = { levelId, questions, current: 0, score: 0, answered: false, missed:[] };
   renderQuizQuestion();
   $('#quiz-overlay').classList.add('open');
+  $('#app').inert=true;
+  $('#quiz-modal').focus();
 }
 
 function renderQuizQuestion() {
@@ -518,6 +480,7 @@ function showQuizResults() {
 
 function closeQuiz() {
   $('#quiz-overlay').classList.remove('open');
+  $('#app').inert=false;
   quizState = {};
   // Refresh topic view to update quiz button state
   if (STATE.currentTopic) {
@@ -572,7 +535,7 @@ function renderCertificate() {
   } else {
     // Name entry
     html += `
-      <div style="margin-bottom:1.5rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div class="cert-actions" style="margin-bottom:1.5rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <input id="cert-name-input" type="text" placeholder="Enter your name for the certificate"
           value="${escHtml(STATE.certName)}"
           style="background:#161b22;border:1px solid #30363d;border-radius:6px;padding:0.5rem 1rem;color:#e6edf3;font-size:0.9rem;flex:1;min-width:200px;font-family:inherit;outline:none"
@@ -632,11 +595,15 @@ function init() {
   updateSidebarProgress();
   initSidebarControls();
   applyRoute();
+  initAppearance();
   window.addEventListener('hashchange', applyRoute);
 
   // Escape: close the most immediate interaction first
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
+    if(e.key==='Tab' && $('#quiz-overlay').classList.contains('open')){
+      const nodes=[...$('#quiz-modal').querySelectorAll('button:not(:disabled),a[href],input:not(:disabled)')];if(nodes.length){const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('#quiz-modal'))){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+    }
+    if (e.key !== 'Escape' || document.getElementById('search-dialog').open) return;
     if ($('#quiz-overlay').classList.contains('open')) closeQuiz();
     else if (window.innerWidth <= 700 && STATE.sidebarVisible) setSidebarOpen(false);
     else if (STATE.currentTopic) showHome();

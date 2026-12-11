@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>⚙️ Zsh Mastery Academy</title>
+  <title>Zsh Mastery Academy — Shell Engineering</title>
+  <meta name="theme-color" content="#0d1719" id="theme-meta">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("zsh-academy-theme")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
+<a class="skip-link" href="#content">Skip to content</a>
 <div id="app">
 
   <!-- ══════════════ SIDEBAR ══════════════ -->
@@ -15,16 +19,15 @@
 
     <!-- Head -->
     <div class="sb-head">
-      <div class="sb-logo">
-        <span>%</span> <span class="sb-logo-text">zsh-academy</span>
-      </div>
-      <div class="sb-sub">Zero → Expert Mastery</div>
+      <a class="academy-brand" href="#home" aria-label="Academy home"><svg viewBox="0 0 48 48" width="43" height="43" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 15h19L17 33h19M31 14l5 4-5 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-copy"><b>ZSH<span> / </span>ACADEMY</b><small>SHELL ENGINEERING</small></span></a>
+      <div class="sb-sub">A structured learning workspace</div>
       <div class="sb-controls">
         <button class="sb-btn active" id="btn-pin-sidebar">📌 Pinned</button>
         <button class="sb-btn" id="btn-hide-sidebar">✕ Hide</button>
       </div>
     </div>
 
+    <div class="rail-nav"><a href="#home" class="rail-link" aria-label="Dashboard"><span aria-hidden="true">⌂</span><span>Dashboard</span></a><a href="#curriculum" class="rail-link" aria-label="Curriculum"><span aria-hidden="true">▤</span><span>Curriculum</span></a><a href="#assessments" class="rail-link" aria-label="Assessments"><span aria-hidden="true">◎</span><span>Assessments</span></a><a href="#certificate" class="rail-link" aria-label="Certificate"><span aria-hidden="true">◇</span><span>Certificate</span></a></div>
     <!-- Progress Ring -->
     <div class="progress-ring-wrap">
       <div class="ring-container">
@@ -47,7 +50,7 @@
       <!-- Populated by script.js buildSidebar() -->
     </nav>
 
-    <!-- Certificate link -->
+    <!-- Legacy certificate link retained -->
     <div style="padding:0.5rem 0.9rem;border-top:1px solid var(--border);flex-shrink:0">
       <button
         id="cert-sb-link"
@@ -81,11 +84,11 @@
         <a class="crumb-link" href="#home">zsh-academy</a>
       </nav>
 
-      <span class="kbd">Esc</span>
+      <div class="top-actions"><button id="search-trigger" class="top-control" type="button" aria-label="Search lessons" title="Search lessons (/)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15 15 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Search</span><kbd>/</kbd></button><button id="theme-toggle" class="top-control theme-control" type="button" aria-label="Switch to light theme" title="Switch theme"><svg class="theme-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><svg class="theme-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="theme-label">Light</span></button></div>
     </div>
 
     <!-- Content wrapper -->
-    <div id="content">
+    <main id="content" tabindex="-1">
       <div id="storage-notice" role="status" hidden></div>
 
       <!-- HOME PAGE -->
@@ -103,7 +106,7 @@
         <!-- Rendered by renderCertificate() -->
       </div>
 
-    </div><!-- /content -->
+    </main><!-- /content -->
 
     <!-- Footer -->
     <div id="footer">
@@ -117,10 +120,12 @@
 
 <!-- Quiz Modal -->
 <div id="quiz-overlay" onclick="if(event.target===this)closeQuiz()">
-  <div id="quiz-modal">
+  <div id="quiz-modal" role="dialog" aria-modal="true" aria-label="Level assessment" tabindex="-1">
     <!-- Rendered dynamically -->
   </div>
 </div>
+<dialog id="search-dialog" aria-label="Search curriculum"><div class="search-head"><label for="lesson-search">Find a lesson</label><button type="button" id="search-close" aria-label="Close search">×</button></div><input id="lesson-search" type="search" placeholder="Search titles, topics, tags…" autocomplete="off"><div id="search-results" aria-live="polite"></div></dialog>
+<button type="button" id="back-to-top" aria-label="Back to top" hidden>↑</button>
 
 <script src="content/curriculum.js"></script>
 <script src="content/quizzes.js"></script>
@@ -128,6 +133,7 @@
 <script src="app/highlight.js"></script>
 <script src="content/learning.js"></script>
 <script src="app/learning.js"></script>
+<script src="app/appearance.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

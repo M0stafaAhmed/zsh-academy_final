@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const html=read('index.html'),css=read('style.css'),js=read('script.js'),appearance=read('app/appearance.js');
+const {themeRadius,resolveAcademyTheme,lessonMatches}=new Function(appearance+'\nreturn {themeRadius,resolveAcademyTheme,lessonMatches}')();
+for(const [w,h] of [[320,640],[390,844],[768,1024],[1440,900]])for(const [x,y] of [[0,0],[w/2,h/2],[w,0],[w,h]])for(const [cx,cy] of [[0,0],[w,0],[0,h],[w,h]])assert.ok(themeRadius(x,y,w,h)>=Math.hypot(cx-x,cy-y));
+assert.equal(resolveAcademyTheme('light'),'light');assert.equal(resolveAcademyTheme('invalid'),'dark');
+assert.equal(lessonMatches({title:'Shell Options',description:'Error handling',tags:['setopt'],sections:[{heading:'Scripting Options'}]},'shell error'),true);
+assert.equal(lessonMatches({title:'Shell Options',description:'Error handling',tags:[],sections:[]},'unknown'),false);
+for(const id of ['theme-toggle','search-dialog','search-trigger','back-to-top','sidebar','page-home','page-topic','quiz-modal'])assert.ok(html.includes('id="'+id+'"'));
+for(const marker of ['academy-hero','metric-grid','lesson-workspace','lesson-outline','assessment-grid','prefers-reduced-motion','data-theme=light','view-transition-new(root)'])assert.ok(css.includes(marker));
+for(const marker of ['curriculum-section','assessments-section','practice-form','lesson-pagination','curriculum-review'])assert.ok(js.includes(marker));
+assert.ok(html.includes('href="favicon.svg"'));assert.ok(read('build.mjs').includes("'favicon.svg'"));
+assert.ok(appearance.includes('document.startViewTransition'));assert.ok(appearance.includes('signal-fallback'));
+console.log('PASS phase 4: transition radius at four viewport sizes, theme normalization, search, UI hooks and asset contracts.');

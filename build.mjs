@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 const root = dirname(fileURLToPath(import.meta.url));
 const read = p => readFileSync(resolve(root,p),'utf8');
-const order = ['content/curriculum.js','content/quizzes.js','app/state.js','app/highlight.js','content/learning.js','app/learning.js','script.js'];
+const order = ['content/curriculum.js','content/quizzes.js','app/state.js','app/highlight.js','content/learning.js','app/learning.js','app/appearance.js','script.js'];
 const source = read('index.html');
 const expected = order.map(p=>'<script src="'+p+'"></script>').join('\n');
 if (!source.includes(expected)) throw Error('Unexpected application script order');
@@ -16,9 +16,9 @@ const out = resolve(root,'dist');
 rmSync(out,{recursive:true,force:true}); mkdirSync(out,{recursive:true});
 writeFileSync(resolve(out,'index.html'),page);
 writeFileSync(resolve(out,'academy.js'),bundle);
-for(const file of ['style.css','404.html']) copyFileSync(resolve(root,file),resolve(out,file));
+for(const file of ['style.css','404.html','favicon.svg']) copyFileSync(resolve(root,file),resolve(out,file));
 for(const match of page.matchAll(/(?:src|href)="([^"]+)"/g)){
   const path=match[1]; if(path.startsWith('#') || /^(?:https?:|mailto:)/.test(path)) continue;
   readFileSync(resolve(out,path));
 }
-console.log('PASS deployment package: 4 public files; one ordered, syntax-checked application bundle; all local HTML assets present.');
+console.log('PASS deployment package: 5 public files; one ordered, syntax-checked application bundle; all local HTML assets present.');
