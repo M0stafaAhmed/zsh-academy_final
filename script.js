@@ -197,6 +197,7 @@ function showTopic(id, route = true) {
   if (route) navigateTo('#topic/' + id);
   if (window.innerWidth <= 700) setSidebarOpen(false);
   STATE.currentTopic = id;
+  visitLesson(id);
   setPageClass('show-topic');
   updateSidebarProgress();
   renderTopic(topic);
@@ -265,6 +266,7 @@ function renderHome() {
       </div>
     </div>
 
+    <div class="tip-box"><strong>Learning progress:</strong> ${LEARNING.completed.length}/${TOPICS.length} lessons · ${LEARNING.practiced.length}/${TOPICS.length} exercises completed. <a href="#topic/${resumeTopic()}">Resume lesson →</a>${LEARNING.notice ? `<p role="status">${escHtml(LEARNING.notice)}</p>` : ''}<p>Lesson progress is separate from historical level completion and certificates.</p></div>
     <div style="margin-bottom:2.5rem">
       <div class="section-label">Curriculum Branches</div>
       <div class="branches-grid">`;
@@ -296,6 +298,7 @@ function renderHome() {
       html += `<a class="topic-card" href="#topic/${t.id}" style="border-color:${isDone ? b.color+'33' : ''}">
         <div class="tc-head"><span class="tc-icon">${b.icon}</span><span class="tc-title">${escHtml(t.title)}</span></div>
         <div class="tc-desc">${escHtml(t.description)}</div>
+        <div class="tc-desc">${LEARNING.completed.includes(t.id) ? "Lesson complete" : "Not completed"}${LEARNING.practiced.includes(t.id) ? " · Practice passed" : ""}</div>
         <div class="tc-tags">${t.tags.slice(0,3).map(tg=>`<span class="tc-tag">#${tg}</span>`).join('')}</div>
       </a>`;
     });
@@ -330,12 +333,15 @@ function renderTopic(topic) {
     html += renderSection(sec);
   });
 
+  const practice = LESSON_PRACTICE[topic.id];
+  if(practice) html += `<section class="content-section"><div class="section-h2">Learning objective</div><p>${escHtml(practice.objective)}</p><div class="section-h2">Practice — prediction task</div><p>${escHtml(practice.prompt)}</p><form id="practice-form"><label for="practice-answer">Your answer</label> <input id="practice-answer" required autocomplete="off" class="practice-input"><button type="submit" class="btn-quiz-action btn-secondary">Check answer</button></form><p id="practice-feedback" role="status">${LEARNING.practiced.includes(topic.id)?'Previously passed.':''}</p><a href="${escHtml(practice.source)}" target="_blank" rel="noopener noreferrer">Reference</a></section>`;
+  html += `<div class="tip-box"><button type="button" class="btn-quiz-action btn-secondary" id="finish-lesson" ${LEARNING.completed.includes(topic.id)?'disabled':''}>${LEARNING.completed.includes(topic.id)?'Lesson complete':'Mark lesson complete'}</button> <span id="lesson-status" role="status">${escHtml(LEARNING.notice)}</span></div>`;
   // Quiz section
   const quizData = QUIZZES[topic.level];
   const alreadyPassed = isLevelQuizPassed(topic.level);
   html += `
     <div class="quiz-trigger-wrap">
-      <div class="quiz-trigger-label">— Level ${lvl.id} Mini-Quiz —</div>
+      <div class="quiz-trigger-label">— Level ${lvl.id} Assessment · ${QUESTION_POOLS[topic.level].length} question pool —</div>
       <button class="btn-start-quiz ${alreadyPassed ? 'done' : ''}" onclick="openQuiz(${topic.level})" id="btn-open-quiz-${topic.level}">
         ${alreadyPassed ? '✓ Quiz Passed' : '🎯 Take the Quiz — ' + quizData.length + ' questions'}
       </button>
@@ -344,6 +350,9 @@ function renderTopic(topic) {
 
   page.innerHTML = html;
   page.querySelectorAll('.copy-btn').forEach(attachCopyHandler);
+  const form = page.querySelector('#practice-form');
+  if(form) form.addEventListener('submit', e=>{e.preventDefault();const result=practiceAnswer(topic.id,page.querySelector('#practice-answer').value);if(result)page.querySelector('#practice-feedback').textContent=(result.ok?'Correct. ':'Not yet. Expected: '+result.expected+'. ')+result.feedback+(LEARNING.notice?' '+LEARNING.notice:'');});
+  const finish=page.querySelector('#finish-lesson');if(finish)finish.addEventListener('click',()=>{finishLesson(topic.id);finish.disabled=true;finish.textContent='Lesson complete';page.querySelector('#lesson-status').textContent=LEARNING.notice||'Saved locally.';});
 }
 
 function renderSection(sec) {
@@ -399,9 +408,10 @@ function attachCopyHandler(btn) {
 let quizState = {};
 
 function openQuiz(levelId) {
-  const questions = QUIZZES[levelId];
-  if (!questions) return;
-  quizState = { levelId, questions, current: 0, score: 0, answered: false };
+  const questions = makeAttempt(levelId);
+  if (questions.length!==4) return;
+  rememberAttempt(levelId,questions);
+  quizState = { levelId, questions, current: 0, score: 0, answered: false, missed:[] };
   renderQuizQuestion();
   $('#quiz-overlay').classList.add('open');
 }
@@ -439,14 +449,14 @@ function renderQuizQuestion() {
 }
 
 function selectOption(idx) {
-  if (quizState.answered || !Number.isInteger(idx) || idx < 0 || idx >= quizState.questions[quizState.current].opts.length) return;
+  if (!quizState.questions?.[quizState.current] || quizState.answered || !Number.isInteger(idx) || idx < 0 || idx >= quizState.questions[quizState.current].opts.length) return;
   quizState.answered = true;
 
   const { questions, current } = quizState;
   const q = questions[current];
   const correct = q.ans === idx;
 
-  if (correct) quizState.score++;
+  if (correct) quizState.score++; else quizState.missed.push(q);
 
   $$('.quiz-option').forEach((btn, i) => {
     btn.disabled = true;
@@ -463,7 +473,7 @@ function selectOption(idx) {
 }
 
 function nextQuestion() {
-  if (!quizState.answered) return;
+  if (!quizState.answered || quizState.current>=quizState.questions.length) return;
   quizState.current++;
   if (quizState.current >= quizState.questions.length) {
     showQuizResults();
@@ -485,7 +495,7 @@ function showQuizResults() {
   const icon = passed ? '🏆' : pct >= 50 ? '📊' : '❌';
   const color = passed ? '#3fb950' : pct >= 50 ? '#d2991d' : '#ff7b72';
   const msg = passed
-    ? 'Excellent work! You have demonstrated solid understanding of this level. You can now mark it as complete.'
+    ? 'Assessment passed. You may mark this level complete; a short assessment is not evidence of comprehensive mastery.'
     : pct >= 50
     ? 'Good attempt! Review the topics and try again to unlock level completion.'
     : 'Keep studying! Re-read the sections and attempt the quiz again when ready.';
@@ -497,6 +507,7 @@ function showQuizResults() {
       <div class="quiz-result-score" style="color:${color}">${score}/${total}</div>
       <div style="color:${color};font-size:0.9rem;margin-bottom:0.5rem;font-family:var(--mono)">${pct}% — ${passed ? 'PASS ✓' : 'FAIL ✗'} (75% to pass)</div>
       <div class="quiz-result-msg">${msg}</div>
+      ${quizState.missed.length?`<div class="tip-box"><strong>Review these learning objectives</strong>${quizState.missed.map(q=>`<p>${escHtml(q.q)} — ${escHtml(q.exp)} <a href="#topic/${q.topicId}" onclick="closeQuiz()">Review lesson</a></p>`).join('')}</div>`:''}
       <div>
         ${!passed ? `<button class="btn-quiz-action btn-secondary" onclick="openQuiz(${levelId})">↩ Retry Quiz</button>` : ''}
         ${passed ? `<button class="btn-quiz-action btn-success" onclick="closeQuiz(); markLevelComplete(${levelId})">✓ Mark Level Complete</button>` : ''}
@@ -507,6 +518,7 @@ function showQuizResults() {
 
 function closeQuiz() {
   $('#quiz-overlay').classList.remove('open');
+  quizState = {};
   // Refresh topic view to update quiz button state
   if (STATE.currentTopic) {
     const topic = TOPICS.find(t => t.id === STATE.currentTopic);
@@ -615,6 +627,7 @@ function updateCertName(val) {
 /* ── Init ────────────────────────────────────────────── */
 function init() {
   loadState();
+  loadLearning();
   buildSidebar();
   updateSidebarProgress();
   initSidebarControls();
