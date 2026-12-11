@@ -75,15 +75,10 @@
 
     <!-- Topbar -->
     <div id="topbar">
-      <button id="sidebar-open-btn" onclick="
-        document.getElementById('sidebar').classList.remove('hidden');
-        document.body.classList.remove('sidebar-hidden');
-        this.style.display='none';
-        document.getElementById('sidebar').classList.toggle('mobile-open')
-      ">☰</button>
+      <button id="sidebar-open-btn" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
 
       <nav class="breadcrumb" id="breadcrumb">
-        <span class="crumb-link" onclick="showHome()">zsh-academy</span>
+        <a class="crumb-link" href="#home">zsh-academy</a>
       </nav>
 
       <span class="kbd">Esc</span>
@@ -91,6 +86,7 @@
 
     <!-- Content wrapper -->
     <div id="content">
+      <div id="storage-notice" role="status" hidden></div>
 
       <!-- HOME PAGE -->
       <div id="page-home">
@@ -126,6 +122,10 @@
   </div>
 </div>
 
+<script src="content/curriculum.js"></script>
+<script src="content/quizzes.js"></script>
+<script src="app/state.js"></script>
+<script src="app/highlight.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
