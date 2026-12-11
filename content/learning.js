@@ -1596,125 +1596,215 @@ const LESSON_PRACTICE = {
     "prompt": "A working directory is /home/learner. Predict the absolute path selected by cd .. .",
     "answer": "/home",
     "feedback": ".. selects the parent directory.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Builtin-Commands.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Builtin-Commands.html",
+    "lab": {
+      "task": "In a disposable terminal session, compare the starting directory with the result of changing to its parent inside a subshell.",
+      "code": "(cd / && pwd)",
+      "expected": "The subshell prints /. The parent shell's working directory remains unchanged."
+    }
   },
   "pipes-redirects": {
     "objective": "Predict descriptor behavior",
     "prompt": "Enter the conventional descriptor number for standard error.",
     "answer": "2",
     "feedback": "Descriptor 2 is stderr.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Redirection.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Redirection.html",
+    "lab": {
+      "task": "Supply two lines to a local pipeline and count newline characters.",
+      "code": "printf '%s\\n' alpha beta | wc -l",
+      "expected": "2 (surrounding output whitespace can vary by platform)."
+    }
   },
   "text-tools": {
     "objective": "Predict adjacent-duplicate processing",
     "prompt": "Given lines A, A, B, A, how many lines remain after ordinary uniq?",
     "answer": "3",
     "feedback": "Only the adjacent A pair collapses.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html",
+    "lab": {
+      "task": "Try adjacent duplicate reduction with synthetic records.",
+      "code": "printf '%s\\n' A A B A | uniq",
+      "expected": "A, B, A on separate lines."
+    }
   },
   "variables": {
     "objective": "Predict native array indexing",
     "prompt": "For an array (red green blue) in native Zsh, enter the element at index 2.",
     "answer": "green",
     "feedback": "Native indexing starts at one.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Parameters.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Parameters.html",
+    "lab": {
+      "task": "Use native Zsh defaults in a subshell and inspect an indexed array.",
+      "code": "(emulate -R zsh; colors=(red green blue); print -r -- \"$colors[2]\")",
+      "expected": "green"
+    }
   },
   "conditionals": {
     "objective": "Predict conditional status",
     "prompt": "For arithmetic evaluation (( 3 > 2 )), enter the conventional success status.",
     "answer": "0",
     "feedback": "A true arithmetic expression returns status zero.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Conditional-Expressions.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Conditional-Expressions.html",
+    "lab": {
+      "task": "Compare the status of a true arithmetic expression in a subshell.",
+      "code": "( (( 3 > 2 )); print -r -- $?)",
+      "expected": "0"
+    }
   },
   "loops": {
     "objective": "Trace iteration",
     "prompt": "A repeat 4 body completes normally. Enter its number of executions.",
     "answer": "4",
     "feedback": "The body repeats four times.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html",
+    "lab": {
+      "task": "Print a fixed word using the repeat construct in native Zsh.",
+      "code": "repeat 3 print -r -- apple",
+      "expected": "apple on three lines."
+    }
   },
   "functions": {
     "objective": "Trace local scope",
     "prompt": "An outer variable is blue; a called function declares local variable red. After the function returns, enter the outer value.",
     "answer": "blue",
     "feedback": "The local binding ends at return.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Functions.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Functions.html",
+    "lab": {
+      "task": "Define a toy function in a subshell; compare inner and outer values.",
+      "code": "(color=blue; demo() { local color=red; print -r -- \"$color\"; }; demo; print -r -- \"$color\")",
+      "expected": "red, then blue."
+    }
   },
   "glob-patterns": {
     "objective": "Identify a file type qualifier",
     "prompt": "Enter the single character inside the qualifier for regular files.",
     "answer": ".",
     "feedback": "The dot qualifier denotes regular files.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Expansion.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Expansion.html",
+    "lab": {
+      "task": "Draw a directory containing a regular file, directory and symlink. Classify the three using the lesson's type qualifiers.",
+      "code": null,
+      "expected": "Regular file: dot; directory: slash; symbolic link: at-sign. No filesystem change required."
+    }
   },
   "setopt": {
     "objective": "Identify the failure-status option",
     "prompt": "Enter the option name that changes pipeline failure status when a component fails.",
     "answer": "PIPE_FAIL",
     "feedback": "PIPE_FAIL changes pipeline status.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Options.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Options.html",
+    "lab": {
+      "task": "Compare the pipeline status in two disposable native Zsh subshells.",
+      "code": "(emulate -R zsh; unsetopt PIPE_FAIL; false | true; print -r -- $?)\n(emulate -R zsh; setopt PIPE_FAIL; false | true; print -r -- $?)",
+      "expected": "0, then 1."
+    }
   },
   "zle": {
     "objective": "Identify editing state",
     "prompt": "Enter the ZLE variable name for the full command-line buffer, without a dollar sign.",
     "answer": "BUFFER",
     "feedback": "BUFFER contains the full editable line.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Zsh-Line-Editor.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Zsh-Line-Editor.html",
+    "lab": {
+      "task": "On paper, model an editing buffer containing abcDEF with its cursor between c and D. Write the full buffer, left part and right part.",
+      "code": null,
+      "expected": "BUFFER: abcDEF; LBUFFER: abc; RBUFFER: DEF."
+    }
   },
   "completion-system": {
     "objective": "Identify initialization",
     "prompt": "Enter the completion initialization function name.",
     "answer": "compinit",
     "feedback": "compinit initializes the completion system.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Completion-System.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Completion-System.html",
+    "lab": {
+      "task": "Sketch a fictional local command with the subcommands add and list. Identify what a completion initializer and a completion definition would do, without installing any functions.",
+      "code": null,
+      "expected": "Initialization prepares the framework; the definition supplies context-specific candidates."
+    }
   },
   "traps": {
     "objective": "Recognize cleanup limitations",
     "prompt": "Can an EXIT trap guarantee cleanup for every termination path? Enter yes or no.",
     "answer": "no",
     "feedback": "Not every termination path executes shell cleanup.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Builtin-Commands.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Builtin-Commands.html",
+    "lab": {
+      "task": "Sketch three cases for a fictional local job: ordinary success, handled interruption, and abrupt termination. Identify which cases need runtime tests.",
+      "code": null,
+      "expected": "All three require distinct checks; ordinary EXIT handling does not guarantee cleanup on abrupt termination."
+    }
   },
   "advanced-expansion": {
     "objective": "Predict uniqueness",
     "prompt": "The array contains a, b, a. How many distinct elements remain under the unique flag?",
     "answer": "2",
     "feedback": "There are two distinct values.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Expansion.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Expansion.html",
+    "lab": {
+      "task": "Inspect a unique-element expansion on a synthetic array.",
+      "code": "(emulate -R zsh; values=(a b a); print -l -- ${(u)values})",
+      "expected": "a and b on separate lines."
+    }
   },
   "recon-wrappers": {
     "objective": "Assess a local fixture",
     "prompt": "A local fixture has an expected output but the observed output differs. Enter pass or fail.",
     "answer": "fail",
     "feedback": "A mismatch is a failed check.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Functions.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Functions.html",
+    "lab": {
+      "task": "Create a paper test fixture for a toy formatter that turns the word blue into BLUE. Compare a deliberately wrong observed output of green with the expected result.",
+      "code": null,
+      "expected": "Expected BLUE, observed green: fail. This is a neutral local test, not a network exercise."
+    }
   },
   "port-scanning": {
     "objective": "Distinguish startup and completion",
     "prompt": "Does a successful start of a neutral local background task prove successful completion? Enter yes or no.",
     "answer": "no",
     "feedback": "Starting and finishing are separate events.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html",
+    "lab": {
+      "task": "Use a paper timeline for two fictional local computations. The first starts at time 0 and ends at time 4; the second starts at time 1 and ends at time 3. Identify which finished first.",
+      "code": null,
+      "expected": "The second computation finishes first; startup order does not prove completion order."
+    }
   },
   "evidence-reporting": {
     "objective": "Recognize missing evidence",
     "prompt": "A synthetic report has no input record. Enter missing or success.",
     "answer": "missing",
     "feedback": "Missing input must remain explicit.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Redirection.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Redirection.html",
+    "lab": {
+      "task": "Draft a three-row synthetic evidence table: two inputs have observed outputs, and one input is unavailable. Mark the unavailable item.",
+      "code": null,
+      "expected": "The unavailable input remains missing, rather than being assigned an invented successful output."
+    }
   },
   "toolkit-arch": {
     "objective": "Test a stable interface",
     "prompt": "An expected output is 5 and an observed output is 7. Enter pass or fail.",
     "answer": "fail",
     "feedback": "Independent expected and observed results disagree.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Functions.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Functions.html",
+    "lab": {
+      "task": "Sketch a toy calculator interface accepting two integers and producing their sum. Specify one valid fixture and one missing-input failure case.",
+      "code": null,
+      "expected": "For example, 2 plus 3 produces 5; missing input must produce a defined error, not a fabricated sum."
+    }
   },
   "zsh-modules": {
     "objective": "Identify timing facilities",
     "prompt": "Enter the Zsh module name that supplies EPOCHREALTIME.",
     "answer": "zsh/datetime",
     "feedback": "The datetime module supplies time facilities.",
-    "source": "https://zsh.sourceforge.io/Doc/Release/Zsh-Modules.html"
+    "source": "https://zsh.sourceforge.io/Doc/Release/Zsh-Modules.html",
+    "lab": {
+      "task": "In a disposable native Zsh subshell, inspect a locally available mathematical module, then evaluate a small arithmetic expression.",
+      "code": "(zmodload zsh/mathfunc && print -r -- $(( sqrt(9.0) )))",
+      "expected": "Numerically 3 if the module is available; otherwise a load failure is a valid environmental result."
+    }
   }
 };
