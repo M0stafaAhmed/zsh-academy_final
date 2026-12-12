@@ -1,0 +1,29 @@
+name: Academy browser acceptance
+on:
+  push:
+    branches: [dev/academy-foundation]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-package-lock
+      - run: node tests/phase1.mjs && node tests/phase2.mjs && node tests/phase3.mjs && node tests/phase4.mjs && node tests/phase4a.mjs && node tests/phase4b.mjs && node tests/phase4c.mjs && node tests/registry.mjs && node build.mjs
+      - run: npx playwright install --with-deps chromium firefox
+      - run: node tests/browser-phase4c.mjs
+      - run: node tests/browser-phase4b.mjs
+      - run: node tests/browser-phase4a.mjs
+      - run: node tests/browser-phase4.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: academy-browser-evidence
+          path: browser-evidence/
+          if-no-files-found: ignore
+          retention-days: 7

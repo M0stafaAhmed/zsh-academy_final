@@ -1,0 +1,51 @@
+{
+  "framework": null,
+  "buildCommand": "node tests/phase1.mjs && node tests/phase2.mjs && node tests/phase3.mjs && node tests/phase4.mjs && node tests/phase4a.mjs && node tests/phase4b.mjs && node tests/phase4c.mjs && node tests/registry.mjs && node build.mjs",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/certificates.js": {
+      "maxDuration": 15
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/verify/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,966 @@
+{
+  "schemaVersion": 1,
+  "reviewDate": "2026-12-11",
+  "baselineCommit": "a601b860e348e848c2479a3d61a15d60b9227a01",
+  "sourceBlobs": {
+    "curriculum": "c749fdeb6dd7f2dd2c0b7b2f29322deb6a40881b",
+    "quizzes": "1373e528ce39498d742bd90e71b67f9d66ab3734"
+  },
+  "scope": "Documentation and static review, not runtime certification. Original source preserved; operational security examples not enhanced. Some documentation retrieval incomplete, older GNU references used for narrow stable concepts only.",
+  "sources": {
+    "builtins": "https://zsh.sourceforge.io/Doc/Release/Shell-Builtin-Commands.html",
+    "grammar": "https://zsh.sourceforge.io/Doc/Release/Shell-Grammar.html",
+    "expansion": "https://zsh.sourceforge.io/Doc/Release/Expansion.html",
+    "options": "https://zsh.sourceforge.io/Doc/Release/Options.html",
+    "functions": "https://zsh.sourceforge.io/Doc/Release/Functions.html",
+    "params": "https://zsh.sourceforge.io/Doc/Release/Parameters.html",
+    "conditionals": "https://zsh.sourceforge.io/Doc/Release/Conditional-Expressions.html",
+    "redirection": "https://zsh.sourceforge.io/Doc/Release/Redirection.html",
+    "zle": "https://zsh.sourceforge.io/Doc/Release/Zsh-Line-Editor.html",
+    "completion": "https://zsh.sourceforge.io/Doc/Release/Completion-System.html",
+    "modules": "https://zsh.sourceforge.io/Doc/Release/Zsh-Modules.html",
+    "invocation": "https://zsh.sourceforge.io/Doc/Release/Invocation.html",
+    "coreattrs": "https://ftp.gnu.org/old-gnu/Manuals/coreutils-4.5.4/html_chapter/coreutils_13.html",
+    "corewc": "https://ftp.gnu.org/old-gnu/Manuals/coreutils-4.5.4/html_chapter/coreutils_6.html",
+    "sort": "https://www.gnu.org/software/coreutils/manual/html_node/The-sort-command.html",
+    "uniq": "https://ftp.gnu.org/old-gnu/Manuals/coreutils-4.5.4/html_node/coreutils_29.html",
+    "grep": "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "sed": "https://man7.org/linux/man-pages/man1/sed.1.html",
+    "awk": "https://ftp.gnu.org/old-gnu/Manuals/gawk-3.1.1/html_node/Field-Separators.html"
+  },
+  "topics": [
+    {
+      "id": "terminal-basics",
+      "level": 0,
+      "title": "Terminal Survival Basics",
+      "prerequisites": "A disposable directory, normal user account, GNU/Linux or stated utility implementation.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Navigation Commands",
+          "status": "partial",
+          "sources": [
+            "builtins"
+          ],
+          "finding": "Separate shell builtins from external programs; tree is optional. Path examples assume directories exist; external command flags not individually verified.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "File Operations",
+          "status": "correction",
+          "sources": [
+            "coreattrs"
+          ],
+          "finding": "touch updates timestamps and creates an empty file only if absent. Existing file content is not truncated. Destructive and privileged examples require disposable fixtures and explicit permission. Other utility flags not independently checked.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "Reading Files",
+          "status": "correction",
+          "sources": [
+            "corewc"
+          ],
+          "finding": "wc -l counts newline characters; a final unterminated line is not counted. less/head/tail examples still require utility-specific verification; log path availability varies.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 4,
+          "heading": "Getting Help",
+          "status": "correction",
+          "sources": [
+            "builtins"
+          ],
+          "finding": "type is equivalent to whence -v in Zsh. Neither is inherently more informative than the other. --help is utility-specific, not a universal shell feature.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "pipes-redirects",
+      "level": 1,
+      "title": "Pipes, Redirects & I/O",
+      "prerequisites": "Basic files, writable disposable directory, file descriptor vocabulary; distinguish interactive defaults from redirected processes.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Standard Streams",
+          "status": "documented",
+          "sources": [
+            "redirection"
+          ],
+          "finding": "Descriptors 0, 1 and 2 are conventional standard streams; keyboard and terminal are common interactive endpoints, not universal defaults.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Redirection Operators",
+          "status": "correction",
+          "sources": [
+            "redirection",
+            "options"
+          ],
+          "finding": "Redirection ordering matters; MULTIOS and CLOBBER settings affect behavior. A here-string includes a trailing newline. Examples not executed.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "Pipes & Process Substitution",
+          "status": "correction",
+          "sources": [
+            "expansion",
+            "redirection"
+          ],
+          "finding": "Process substitution may use descriptors, pipes or temporary files depending on form/platform; asynchronous completion and resource lifetime matter. Multiple output destinations depend on MULTIOS. External commands and process timing untested.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "text-tools",
+      "level": 1,
+      "title": "Text Processing Tools",
+      "prerequisites": "Synthetic text files, known encoding/locale, GNU grep/sed and an identified awk implementation.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "grep — Pattern Matching",
+          "status": "documented",
+          "sources": [
+            "grep"
+          ],
+          "finding": "Options describe matching, recursion, line counts and output modes; -o emits nonempty matched portions, not entire lines. Recursive examples depend on readable files; no filesystem traversal executed.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "sed & awk",
+          "status": "correction",
+          "sources": [
+            "sed",
+            "awk"
+          ],
+          "finding": "sed examples write transformed output, not an in-place edit. A colon-separated record is not CSV; delimiter handling alone does not parse quoted CSV. Numeric field assumptions require fixtures.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "cut, sort, uniq",
+          "status": "correction",
+          "sources": [
+            "sort",
+            "uniq"
+          ],
+          "finding": "uniq compares adjacent records; sorting is needed only for grouping nonadjacent duplicates and can change order. sort is locale-sensitive. cut and tr examples await utility-specific verification.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "variables",
+      "level": 2,
+      "title": "Variables & Parameter Expansion",
+      "prerequisites": "Native Zsh option profile; scalar/array distinction; no real secret in examples.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Variable Types & typeset",
+          "status": "partial",
+          "sources": [
+            "builtins",
+            "params"
+          ],
+          "finding": "typeset attributes have scope and export semantics. Use dummy values rather than secrets; module examples require native Zsh. Exact attribute behavior not executed.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Indexed Arrays (1-indexed in Zsh!)",
+          "status": "documented",
+          "sources": [
+            "params",
+            "invocation"
+          ],
+          "finding": "Array indexing starts at one under native defaults; emulation or KSH_ARRAYS changes indexing. Negative subscripts and ranges are documented; exact output untested.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "Expansion Flags (The Power Layer)",
+          "status": "correction",
+          "sources": [
+            "expansion"
+          ],
+          "finding": "Colon-bearing default and error expansions test unset OR empty values. Pattern operations are not literal string operations in all cases; sorting depends on locale.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "conditionals",
+      "level": 2,
+      "title": "Conditionals & Tests",
+      "prerequisites": "Native Zsh; disposable file fixtures and known variable values.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "File & String Tests",
+          "status": "documented",
+          "sources": [
+            "conditionals"
+          ],
+          "finding": "File predicates depend on file type and permissions; -x checks executable/search permission, not necessarily a runnable program.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "[[ vs (( — When to Use Each",
+          "status": "correction",
+          "sources": [
+            "conditionals",
+            "grammar"
+          ],
+          "finding": "The numeric dotted pattern is only a shape check, not complete address validation. Arithmetic commands return status based on expression truth, which matters for error handling. External examples not executed.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "case Statement",
+          "status": "partial",
+          "sources": [
+            "grammar"
+          ],
+          "finding": "case supports pattern alternatives and fall-through syntax; service-management example changes system state and was not run. Requires an isolated system and relevant service manager.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "loops",
+      "level": 2,
+      "title": "Loops & Iteration",
+      "prerequisites": "Native Zsh and controlled local input; avoid live network or system-changing examples.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "for Loop Variants",
+          "status": "partial",
+          "sources": [
+            "grammar",
+            "expansion"
+          ],
+          "finding": "Array and C-style iteration reviewed as language constructs; unmatched globs and command substitution have option-dependent behavior. Network example not operationally reviewed.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "while / until / repeat",
+          "status": "correction",
+          "sources": [
+            "grammar",
+            "builtins",
+            "expansion"
+          ],
+          "finding": "Native Zsh does not perform ordinary unquoted scalar word splitting by default. read with IFS control and raw mode is a useful text-record pattern, but final unterminated records and empty records require explicit tests. Network example untested.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "functions",
+      "level": 3,
+      "title": "Functions & Scope",
+      "prerequisites": "Function call/status semantics, native Zsh, isolated function directory.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Definition & Arguments",
+          "status": "partial",
+          "sources": [
+            "functions",
+            "grammar"
+          ],
+          "finding": "Return status and stdout are distinct interfaces; command substitution captures output. DNS-dependent example and exact result not validated.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Scope & Local Variables",
+          "status": "correction",
+          "sources": [
+            "params",
+            "functions"
+          ],
+          "finding": "local creates a dynamically scoped binding, not lexical privacy: called functions may see it. Unqualified assignment can affect enclosing scope, not only global state.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "Autoload",
+          "status": "documented",
+          "sources": [
+            "functions",
+            "builtins"
+          ],
+          "finding": "Autoload resolves function definitions through fpath. -U suppresses alias expansion; mode and file form matter. Installation and invocation not executed.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "glob-patterns",
+      "level": 3,
+      "title": "Globbing & Glob Qualifiers",
+      "prerequisites": "Native Zsh and known glob options, controlled files, no production filesystem writes.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Glob Patterns",
+          "status": "correction",
+          "sources": [
+            "expansion",
+            "options"
+          ],
+          "finding": "Recursive path glob requires the documented recursive path form; bare ** abbreviation depends on GLOB_STAR_SHORT. ksh-style negation requires KSH_GLOB. Character classes and locale matter.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Glob Qualifiers",
+          "status": "correction",
+          "sources": [
+            "expansion"
+          ],
+          "finding": "Qualifiers include type, size, time and sort modifiers. The existing size/top-five and modification-order examples require independent fixture checks; do not assert ls output ordering follows glob ordering without considering ls sorting. No universal performance advantage over find is established.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "setopt",
+      "level": 3,
+      "title": "Shell Options (setopt)",
+      "prerequisites": "Native Zsh, known option profile, scripts executed in disposable shell sessions only.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Navigation & Safety Options",
+          "status": "partial",
+          "sources": [
+            "options"
+          ],
+          "finding": "Navigation, clobber and correction options have context-specific effects. RM_STAR_WAIT is not a universal protection for every deletion. Exact interactive behavior untested.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Scripting Options",
+          "status": "correction",
+          "sources": [
+            "options",
+            "builtins"
+          ],
+          "finding": "ERR_EXIT has exceptions; PIPE_FAIL concerns pipeline status. EXTENDED_GLOB adds #, ~ and ^; emulate resets options, so the shown order may undo prior settings. No blanket production recommendation; choose options and verify negative cases.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "zle",
+      "level": 4,
+      "title": "Zsh Line Editor (ZLE)",
+      "prerequisites": "Interactive Zsh with a real terminal, known keymap, configuration backup.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Bindkey & Modes",
+          "status": "partial",
+          "sources": [
+            "zle"
+          ],
+          "finding": "Keymap selection and widget binding are documented; default editor mode can depend on environment/configuration. External editor and terminal escape sequences not exercised.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Custom Widgets",
+          "status": "partial",
+          "sources": [
+            "zle"
+          ],
+          "finding": "Widget may edit BUFFER and CURSOR; example changes command text and needs deliberate learner review before execution. Keybinding collision and interactive effects untested.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "ZLE Special Variables",
+          "status": "documented",
+          "sources": [
+            "zle"
+          ],
+          "finding": "BUFFER and cursor-side variables are editing-context parameters. CURSOR is an offset bounded by the buffer; widget context required.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "completion-system",
+      "level": 4,
+      "title": "Completion System (compsys)",
+      "prerequisites": "Interactive Zsh, fpath configuration, trusted completion directories and completion system initialized.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Setup & zstyle",
+          "status": "partial",
+          "sources": [
+            "completion"
+          ],
+          "finding": "compinit and zstyle concepts appear in official completion documentation; full setup, permissions, menu dependency, style contexts and cache behavior not verified. Source detail retrieval was incomplete.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Writing a Custom Completion",
+          "status": "partial",
+          "sources": [
+            "completion"
+          ],
+          "finding": "Custom completion requires correct discovery, initialization and context. Existing command-specific completion is not operationally validated; exact menu/argument behavior needs interactive fixtures.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "traps",
+      "level": 4,
+      "title": "Traps & Signal Handling",
+      "prerequisites": "Disposable local files, signal/status basics, explicit resource ownership.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Common Trap Patterns",
+          "status": "correction",
+          "sources": [
+            "builtins",
+            "grammar",
+            "options"
+          ],
+          "finding": "EXIT is not guaranteed for all termination paths, and exec replacement does not run TRAPEXIT. ERR has conditional exceptions. Signal behavior and cleanup require separate runtime tests.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Professional Cleanup Pattern",
+          "status": "correction",
+          "sources": [
+            "builtins",
+            "grammar"
+          ],
+          "finding": "The example allocates a temporary directory before installing cleanup and uses a shared lock path without demonstrating ownership. Do not treat this as a production-safe cleanup recipe. Interrupted and repeated cleanup behavior untested.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "advanced-expansion",
+      "level": 4,
+      "title": "Advanced Parameter Expansion",
+      "prerequisites": "Native options, controlled local input and explicit module availability.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "(f) Flag — Safe Line Splitting",
+          "status": "correction",
+          "sources": [
+            "expansion",
+            "options"
+          ],
+          "finding": "Native Zsh does not generally split unquoted scalar expansions on whitespace; newline splitting and empty elements need explicit test cases. Command substitution changes trailing newline behavior.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Nested Expansions",
+          "status": "documented",
+          "sources": [
+            "expansion"
+          ],
+          "finding": "Unique, order, join and uppercase flags are documented. Nested composition and locale-dependent result ordering need fixture verification.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "zparseopts — Professional Arg Parsing",
+          "status": "partial",
+          "sources": [
+            "modules"
+          ],
+          "finding": "zparseopts is documented in zsh/zutil; option extraction/removal and unknown-option handling depend on supplied options. Existing security-tool-specific sample is preserved but not operationally validated.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "recon-wrappers",
+      "level": 5,
+      "title": "Recon Wrappers",
+      "prerequisites": "Existing security-specific examples; do not run against live targets.",
+      "status": "reviewed-with-scope-limit",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Host Discovery Wrapper",
+          "status": "scope-limited",
+          "sources": [
+            "grammar",
+            "functions"
+          ],
+          "finding": "Shell constructs only; host discovery procedure, parameters and outputs not verified or enhanced.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "DNS Enumeration Pipeline",
+          "status": "scope-limited",
+          "sources": [
+            "grammar",
+            "redirection"
+          ],
+          "finding": "Pipeline concepts only; DNS enumeration procedure and outputs not verified or enhanced.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "HTTP Fingerprinter",
+          "status": "scope-limited",
+          "sources": [
+            "grammar",
+            "functions"
+          ],
+          "finding": "Function/conditional concepts only; fingerprinting workflow and external utility flags not verified or enhanced.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "port-scanning",
+      "level": 5,
+      "title": "Port Scan Automation",
+      "prerequisites": "Existing security-specific examples; operational testing excluded.",
+      "status": "reviewed-with-scope-limit",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Two-Stage Scan Pipeline",
+          "status": "scope-limited",
+          "sources": [
+            "grammar",
+            "redirection"
+          ],
+          "finding": "Preserved source; scan procedure, coverage, rates and expected results not verified.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Parallel Bulk Scanner",
+          "status": "scope-limited",
+          "sources": [
+            "grammar",
+            "builtins"
+          ],
+          "finding": "Background job concepts only. Existing guarantee about resource/network flooding is not established; external workflow not tested.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "evidence-reporting",
+      "level": 5,
+      "title": "Evidence Collection & Reporting",
+      "prerequisites": "Local synthetic logs, explicit data ownership and permission; no engagement data used.",
+      "status": "reviewed-with-open-runtime-or-source-checks",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Session Logger",
+          "status": "partial",
+          "sources": [
+            "redirection",
+            "expansion"
+          ],
+          "finding": "Redirection/process substitution do not establish capture of all terminal I/O; stdin, terminal behavior, errors and asynchronous completion are separate. Existing script not executed.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "Markdown Report Generator",
+          "status": "partial",
+          "sources": [
+            "grammar",
+            "redirection"
+          ],
+          "finding": "Report generation is a formatting concept; correctness, encoding, missing input, redaction and output integrity require local fixtures. Existing operational context not verified.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "toolkit-arch",
+      "level": 6,
+      "title": "Toolkit Architecture",
+      "prerequisites": "Existing architecture example only; source and path ownership prerequisites.",
+      "status": "reviewed-with-scope-limit",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Directory Structure",
+          "status": "scope-limited",
+          "sources": [
+            "functions"
+          ],
+          "finding": "Structural organization preserved; not an implementation or operational validation.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "lib/common.zsh",
+          "status": "scope-limited",
+          "sources": [
+            "functions",
+            "params"
+          ],
+          "finding": "Shell scope concepts only; shared helper behavior not verified or enhanced.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "Dispatcher (bin/pt)",
+          "status": "scope-limited",
+          "sources": [
+            "expansion",
+            "grammar"
+          ],
+          "finding": "Path modifiers are documented, but actual invocation and symbolic-link behavior are contextual. Existing security dispatcher not validated or improved.",
+          "runtime": "not executed"
+        }
+      ]
+    },
+    {
+      "id": "zsh-modules",
+      "level": 6,
+      "title": "Zsh Modules (zmodload)",
+      "prerequisites": "Zsh build with installed modules; local neutral fixtures; no live network operations.",
+      "status": "reviewed-with-scope-limit",
+      "sections": [
+        {
+          "index": 1,
+          "heading": "Available Modules",
+          "status": "partial",
+          "sources": [
+            "modules"
+          ],
+          "finding": "Module capability overview reviewed; installation and availability vary. TCP is a byte stream, not raw packet I/O. Individual module commands not executed.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 2,
+          "heading": "zsh/net/tcp — TCP Without netcat",
+          "status": "scope-limited",
+          "sources": [
+            "modules"
+          ],
+          "finding": "Existing network example preserved. Availability in restricted environments is not guaranteed; network workflow not verified or enhanced.",
+          "runtime": "not executed"
+        },
+        {
+          "index": 3,
+          "heading": "zsh/datetime — High-Resolution Timing",
+          "status": "correction",
+          "sources": [
+            "modules"
+          ],
+          "finding": "EPOCHREALTIME represents epoch seconds with fractional precision; actual precision depends on clock, floating-point and scheduling. Existing network timing example not run; use neutral local fixtures in future runtime verification.",
+          "runtime": "not executed"
+        }
+      ]
+    }
+  ],
+  "assessments": [
+    {
+      "level": 0,
+      "question": 1,
+      "status": "correction",
+      "sources": [
+        "builtins"
+      ],
+      "finding": "Ambiguous question: type and whence -v are equivalent. Revise question before new assessment release."
+    },
+    {
+      "level": 0,
+      "question": 2,
+      "status": "partial",
+      "sources": [
+        "corewc"
+      ],
+      "finding": "Following output is the intended concept; tail-specific behavior and platform log path need direct source verification."
+    },
+    {
+      "level": 0,
+      "question": 3,
+      "status": "partial",
+      "sources": [],
+      "finding": "Common GNU ls flags; direct ls documentation not recovered in this review."
+    },
+    {
+      "level": 0,
+      "question": 4,
+      "status": "correction",
+      "sources": [
+        "grammar"
+      ],
+      "finding": "Zero conventionally indicates success; nonzero may represent a false predicate or other defined outcome, not necessarily an error."
+    },
+    {
+      "level": 1,
+      "question": 1,
+      "status": "documented",
+      "sources": [
+        "redirection"
+      ],
+      "finding": "Both output streams redirected; distinguish option-dependent multios behavior."
+    },
+    {
+      "level": 1,
+      "question": 2,
+      "status": "correction",
+      "sources": [
+        "expansion"
+      ],
+      "finding": "Process substitution is correct; remove unconditional claim that it eliminates temporary files."
+    },
+    {
+      "level": 1,
+      "question": 3,
+      "status": "documented",
+      "sources": [
+        "grep"
+      ],
+      "finding": "Matching nonempty fragments are emitted."
+    },
+    {
+      "level": 1,
+      "question": 4,
+      "status": "partial",
+      "sources": [
+        "awk"
+      ],
+      "finding": "Field-based accumulation concept plausible; exact arithmetic and missing-field behavior not verified."
+    },
+    {
+      "level": 2,
+      "question": 1,
+      "status": "documented",
+      "sources": [
+        "invocation",
+        "params"
+      ],
+      "finding": "Default native mode is one-based; qualify emulation options."
+    },
+    {
+      "level": 2,
+      "question": 2,
+      "status": "correction",
+      "sources": [
+        "expansion"
+      ],
+      "finding": "Example answer correct for given input; not universally equivalent to basename."
+    },
+    {
+      "level": 2,
+      "question": 3,
+      "status": "documented",
+      "sources": [
+        "conditionals"
+      ],
+      "finding": "Compound conditional supports regex; engine/options matter."
+    },
+    {
+      "level": 2,
+      "question": 4,
+      "status": "partial",
+      "sources": [
+        "builtins"
+      ],
+      "finding": "Useful record-reading idiom; qualify final unterminated record behavior."
+    },
+    {
+      "level": 3,
+      "question": 1,
+      "status": "documented",
+      "sources": [
+        "grammar"
+      ],
+      "finding": "repeat is a Zsh loop form; avoid universal claims about every other shell."
+    },
+    {
+      "level": 3,
+      "question": 2,
+      "status": "documented",
+      "sources": [
+        "expansion"
+      ],
+      "finding": "Regular-file qualifier supported."
+    },
+    {
+      "level": 3,
+      "question": 3,
+      "status": "documented",
+      "sources": [
+        "options"
+      ],
+      "finding": "Pipeline nonzero status depends on failed component; no claim about automatic recovery."
+    },
+    {
+      "level": 3,
+      "question": 4,
+      "status": "correction",
+      "sources": [
+        "params"
+      ],
+      "finding": "local declares dynamically scoped parameters; explanation overstates global mutation."
+    },
+    {
+      "level": 4,
+      "question": 1,
+      "status": "documented",
+      "sources": [
+        "zle"
+      ],
+      "finding": "BUFFER concept supported."
+    },
+    {
+      "level": 4,
+      "question": 2,
+      "status": "documented",
+      "sources": [
+        "options"
+      ],
+      "finding": "LOCAL_TRAPS scopes traps; test actual function restoration."
+    },
+    {
+      "level": 4,
+      "question": 3,
+      "status": "documented",
+      "sources": [
+        "modules"
+      ],
+      "finding": "zparseopts supports specified short/long options; module and specification required."
+    },
+    {
+      "level": 4,
+      "question": 4,
+      "status": "correction",
+      "sources": [
+        "expansion"
+      ],
+      "finding": "Newline splitting concept supported; empty/trailing fields require qualification."
+    },
+    {
+      "level": 5,
+      "question": 1,
+      "status": "scope-limited",
+      "sources": [],
+      "finding": "Existing operational scanning assessment not verified or enhanced."
+    },
+    {
+      "level": 5,
+      "question": 2,
+      "status": "scope-limited",
+      "sources": [],
+      "finding": "Existing operational batching assessment not verified or enhanced; absolute resource guarantee unsupported."
+    },
+    {
+      "level": 5,
+      "question": 3,
+      "status": "correction",
+      "sources": [
+        "redirection",
+        "expansion"
+      ],
+      "finding": "Capturing stdout/stderr does not mean all terminal activity; clarify I/O boundary."
+    },
+    {
+      "level": 5,
+      "question": 4,
+      "status": "scope-limited",
+      "sources": [],
+      "finding": "Existing DNS-transfer assessment preserved; protocol-specific operational claim not reviewed."
+    },
+    {
+      "level": 6,
+      "question": 1,
+      "status": "partial",
+      "sources": [
+        "expansion"
+      ],
+      "finding": "Path-modifier concept supported; invocation and path conditions need tests."
+    },
+    {
+      "level": 6,
+      "question": 2,
+      "status": "correction",
+      "sources": [
+        "modules"
+      ],
+      "finding": "TCP stream I/O is not raw packet I/O; no availability guarantee."
+    },
+    {
+      "level": 6,
+      "question": 3,
+      "status": "scope-limited",
+      "sources": [],
+      "finding": "Generic separation-of-concerns concept only; operational dispatcher not verified."
+    },
+    {
+      "level": 6,
+      "question": 4,
+      "status": "correction",
+      "sources": [
+        "functions"
+      ],
+      "finding": "Question stem is inaccurate: -U suppresses alias expansion during loading, not function-name collisions."
+    }
+  ],
+  "counts": {
+    "topics": 18,
+    "sections": 48,
+    "questions": 28,
+    "sectionStatuses": {
+      "partial": 14,
+      "correction": 18,
+      "documented": 7,
+      "scope-limited": 9
+    },
+    "questionStatuses": {
+      "correction": 9,
+      "partial": 5,
+      "documented": 10,
+      "scope-limited": 4
+    }
+  }
+}

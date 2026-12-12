@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const source=['content/curriculum.js','content/quizzes.js','content/learning.js','app/state.js','app/learning.js','app/backup.js','app/certificate.js'].map(read).join('\n');
+const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+const a=new Function('localStorage',source+'\nreturn {STATE,LEARNING,LEVELS,certificateStatus,certificateName,makeCertificateRecord,certificateQR,AcademyBackup,portableProgress,validatePortable,restorePortable,rawProgress,loadState,saveState};')(storage);
+assert.equal(a.certificateStatus().eligible,false);await assert.rejects(a.makeCertificateRecord(a.certificateStatus(),'Sample'));
+for(const l of a.LEVELS){a.STATE.completedLevels.add(l.id);a.STATE.historicalScores.best[l.id]={score:3,total:4,passed:true};}
+const status=a.certificateStatus();assert.equal(status.eligible,true);assert.equal(status.average,75);assert.equal(status.lessons,0);assert.ok(status.levels.every(l=>!l.evidence));
+assert.equal(a.certificateName('  مصطفى أحمد  '),'مصطفى أحمد');assert.equal(a.certificateName('<b>'),null);assert.equal(a.certificateName('x'.repeat(101)),null);
+const date=new Date('2026-12-12T00:00:00Z'),record=await a.makeCertificateRecord(status,'QA local test',date);
+assert.match(record.reference,/^ZSH-(?:[A-F0-9]{5}-){3}[A-F0-9]{5}$/);assert.ok(!a.certificateQR(record).includes(record.name));
+assert.equal((await a.makeCertificateRecord(status,'QA local test',date)).reference,record.reference);
+a.STATE.qaFixture=true;const sample=await a.makeCertificateRecord(a.certificateStatus(),'Different name',date);
+assert.match(sample.reference,/^ZSH-QA-/);assert.ok(a.certificateQR(sample).includes('SYNTHETIC QA'));
+const data=a.portableProgress();assert.equal(data.progress.qaFixture,true);
+const info=await a.AcademyBackup.inspectBackup(await a.AcademyBackup.encodeBackup(data));assert.ok(info.metadata.fixture.includes('SYNTHETIC QA'));
+const decoded=a.validatePortable(await a.AcademyBackup.decodeBackup(info));assert.equal(decoded.progress.qaFixture,true);a.restorePortable(decoded,a.rawProgress());a.STATE.qaFixture=false;a.loadState();assert.equal(a.STATE.qaFixture,true);
+assert.throws(()=>a.validatePortable({...decoded,progress:{...decoded.progress,qaFixture:false}}));
+assert.ok(!read('script.js').includes('window.print()'));
+console.log('PASS phase 4C: locked and eligible policy, exact 75% threshold, historical score disclosure, name validation, stable local reference, QA marking and persistence, QR excludes learner name');

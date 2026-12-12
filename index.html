@@ -3,30 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>⚙️ Zsh Mastery Academy</title>
+  <title>Zsh Mastery Academy — Shell Engineering</title>
+  <meta name="theme-color" content="#0d1719" id="theme-meta">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("zsh-academy-theme")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
+<a class="skip-link" href="#content">Skip to content</a>
 <div id="app">
 
   <!-- ══════════════ SIDEBAR ══════════════ -->
-  <aside id="sidebar">
-
-    <!-- Head -->
-    <div class="sb-head">
-      <div class="sb-logo">
-        <span>%</span> <span class="sb-logo-text">zsh-academy</span>
-      </div>
-      <div class="sb-sub">Zero → Expert Mastery</div>
-      <div class="sb-controls">
-        <button class="sb-btn active" id="btn-pin-sidebar">📌 Pinned</button>
-        <button class="sb-btn" id="btn-hide-sidebar">✕ Hide</button>
-      </div>
-    </div>
-
-    <!-- Progress Ring -->
-    <div class="progress-ring-wrap">
+  <aside id="sidebar" aria-label="Academy navigation"><div class="workbench-rail"><a class="academy-brand" href="#home" aria-label="Academy home" title="Academy home"><svg viewBox="0 0 48 48" width="43" height="43" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 15h19L17 33h19M31 14l5 4-5 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button type="button" id="btn-pin-sidebar" class="rail-icon" aria-label="Collapse curriculum panel" aria-pressed="true" aria-controls="workbench-panel" aria-expanded="true" title="Toggle curriculum panel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m6-11-3 3 3 3"/></svg></button><nav class="rail-nav" aria-label="Primary destinations"><a href="#home" class="rail-link" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg></a><a href="#curriculum" class="rail-link" aria-label="Curriculum" title="Curriculum"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 12h8M8 17h5"/></svg></a><a href="#assessments" class="rail-link" aria-label="Assessments" title="Assessments"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></a><a href="#progress" class="rail-link" aria-label="Progress" title="Progress"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15v-4m5 4V7m5 8V4"/></svg></a><a href="#certificate" class="rail-link" aria-label="Certificate" title="Certificate"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l4 6-9 11L3 9zM3 9h18M7 3l5 17 5-17"/></svg></a></nav><button type="button" id="rail-search" class="rail-icon" aria-label="Search academy" title="Search academy"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div><div class="workbench-panel" id="workbench-panel"><header class="workbench-head"><span class="eyebrow">ZSH / ACADEMY</span><h2>Learning path</h2><p>Choose a level to explore.</p></header><div class="sidebar-summary"><div class="progress-ring-wrap">
       <div class="ring-container">
         <svg class="ring-svg" viewBox="0 0 80 80">
           <circle class="ring-track" cx="40" cy="40" r="35"/>
@@ -40,61 +29,29 @@
           <div class="ring-bar-fill" id="ring-bar-fill"></div>
         </div>
       </div>
-    </div>
-
-    <!-- Nav -->
-    <nav class="sb-nav" id="sb-nav">
-      <!-- Populated by script.js buildSidebar() -->
-    </nav>
-
-    <!-- Certificate link -->
-    <div style="padding:0.5rem 0.9rem;border-top:1px solid var(--border);flex-shrink:0">
-      <button
-        id="cert-sb-link"
-        onclick="showCertificate()"
-        style="width:100%;background:none;border:1px solid var(--border2);border-radius:5px;
-               padding:0.45rem 0.8rem;cursor:pointer;color:var(--text-dimmer);font-size:0.78rem;
-               display:flex;align-items:center;gap:8px;font-family:var(--sans);transition:all 0.15s"
-        onmouseover="this.style.borderColor='#f0883e';this.style.color='#f0883e'"
-        onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text-dimmer)'">
-        🏆 <span>Course Certificate</span>
-      </button>
-    </div>
-
-    <!-- Footer branches -->
-    <div class="sb-footer">
-      <span class="sb-branch-tag" style="color:#3fb950">⚡ Foundation</span>
-      <span class="sb-branch-tag" style="color:#58a6ff">⚙️ Engineering</span>
-      <span class="sb-branch-tag" style="color:#ff7b72">🛡️ Pentest</span>
-    </div>
-
-  </aside>
+    </div><div class="sidebar-lesson-count" id="sidebar-lesson-count">0 / 18 lessons</div></div><nav id="level-selector" class="level-selector" aria-label="Select mastery level"></nav><div class="workbench-current"><span class="eyebrow">SELECTED LEVEL</span><h3 id="active-level-title">Terminal Survival</h3><div id="active-level-progress"></div></div><nav class="sb-nav" id="sb-nav" aria-label="Lessons in selected level"></nav><div class="workbench-foot"><a href="#home" class="resume-side" id="sidebar-resume">Continue learning <span>→</span></a><span class="local-indicator"><i></i> Local learning workspace</span></div></div></aside>
 
   <!-- ══════════════ MAIN ══════════════ -->
   <div id="main">
 
     <!-- Topbar -->
     <div id="topbar">
-      <button id="sidebar-open-btn" onclick="
-        document.getElementById('sidebar').classList.remove('hidden');
-        document.body.classList.remove('sidebar-hidden');
-        this.style.display='none';
-        document.getElementById('sidebar').classList.toggle('mobile-open')
-      ">☰</button>
+      <button id="sidebar-open-btn" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
 
       <nav class="breadcrumb" id="breadcrumb">
-        <span class="crumb-link" onclick="showHome()">zsh-academy</span>
+        <a class="crumb-link" href="#home">zsh-academy</a>
       </nav>
 
-      <span class="kbd">Esc</span>
+      <div class="top-actions"><button id="search-trigger" class="top-control" type="button" aria-label="Search lessons" title="Search lessons (/)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15 15 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Search</span><kbd>/</kbd></button><button id="theme-toggle" class="top-control theme-control" type="button" aria-label="Switch to light theme" title="Switch theme"><svg class="theme-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><svg class="theme-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="theme-label">Light</span></button></div>
     </div>
 
     <!-- Content wrapper -->
-    <div id="content">
+    <main id="content" tabindex="-1">
+      <div id="storage-notice" role="status" hidden></div>
 
       <!-- HOME PAGE -->
       <div id="page-home">
-        <!-- Rendered by renderHome() -->
+        <p id="startup-status" role="status">Loading academy… If this message remains, refresh the page or report a loading error.</p>
       </div>
 
       <!-- TOPIC PAGE -->
@@ -102,12 +59,13 @@
         <!-- Rendered by renderTopic() -->
       </div>
 
+      <div id="page-progress"></div>
       <!-- CERTIFICATE PAGE -->
       <div id="page-certificate">
         <!-- Rendered by renderCertificate() -->
       </div>
 
-    </div><!-- /content -->
+    </main><!-- /content -->
 
     <!-- Footer -->
     <div id="footer">
@@ -121,11 +79,24 @@
 
 <!-- Quiz Modal -->
 <div id="quiz-overlay" onclick="if(event.target===this)closeQuiz()">
-  <div id="quiz-modal">
+  <div id="quiz-modal" role="dialog" aria-modal="true" aria-label="Level assessment" tabindex="-1">
     <!-- Rendered dynamically -->
   </div>
 </div>
+<dialog id="search-dialog" aria-label="Command palette"><div class="palette-head"><div><span class="eyebrow">ZSH / QUICK NAVIGATION</span><h2>Find your next concept.</h2></div><button type="button" id="search-close" aria-label="Close search">Esc</button></div><div class="palette-input"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="lesson-search" type="search" role="combobox" aria-label="Search lessons and sections" aria-expanded="true" aria-autocomplete="list" aria-controls="search-results" placeholder="Try arrays, pipes, options…" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></div><div class="palette-filters" aria-label="Filter search"><button type="button" data-scope="all" aria-pressed="true">All</button><button type="button" data-scope="lesson" aria-pressed="false">Lessons</button><button type="button" data-scope="section" aria-pressed="false">Sections</button><button type="button" data-scope="page" aria-pressed="false">Pages</button></div><div id="search-count" role="status"></div><div id="search-results" role="listbox" aria-label="Search results"></div><div class="palette-footer"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div></dialog>
+<dialog id="progress-dialog" aria-labelledby="progress-title"><form id="progress-form"><h2 id="progress-title"></h2><label id="progress-file-row">Backup file<input id="progress-file" type="file" accept=".zshacademy"></label><label id="progress-password-row">Optional backup passphrase<input id="progress-password" type="password" autocomplete="off" maxlength="1024"></label><p id="progress-preview"></p><p id="progress-dialog-status" role="status"></p><div class="progress-actions"><button type="button" class="secondary-action" id="progress-cancel">Cancel</button><button type="submit" class="primary-action" id="progress-submit">Continue</button></div></form></dialog>
+<button type="button" id="back-to-top" aria-label="Back to top" hidden>↑</button>
 
+<script src="content/curriculum.js"></script>
+<script src="content/quizzes.js"></script>
+<script src="app/state.js"></script>
+<script src="app/highlight.js"></script>
+<script src="content/learning.js"></script>
+<script src="app/learning.js"></script>
+<script src="app/backup.js"></script>
+<script src="app/progress.js"></script>
+<script src="app/certificate.js"></script>
+<script src="app/appearance.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
