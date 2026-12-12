@@ -2,7 +2,7 @@
 // Adapted from ISTQB-Roadmap/src/engines/backup.mjs (58ee20c). Local-only codec.
 const AcademyBackup=(()=>{
 // Portable container: magic | big-endian metadata length | UTF-8 metadata | payload | SHA-256.
-const NOTICE = `[ZSHACADEMY — ACADEMIC RECORD INTEGRITY POLICY]
+const NOTICE = `[ZSH ACADEMY — ACADEMIC RECORD INTEGRITY POLICY]
 
 ARTIFACT TYPE: Portable educational progress backup
 INTENDED PURPOSE: Backup, restoration and cross-device learning continuity.

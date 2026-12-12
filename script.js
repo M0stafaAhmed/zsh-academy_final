@@ -569,9 +569,10 @@ function updateCertName(val) {
 /* ── Init ────────────────────────────────────────────── */
 function init() {
   let recoveryError=null;try{recoverRestore();}catch(e){recoveryError=e;}
+  if(recoveryError){storageWritable=false;learningWritable=false;}
   loadState();
   loadLearning();
-  if(recoveryError){storageWritable=false;learningWritable=false;announceStorage('Restore recovery failed. Existing records retained; progress changes are temporary.');}
+  if(recoveryError){announceStorage('Restore recovery failed. Existing records retained; progress changes are temporary.');}
   buildSidebar();
   updateSidebarProgress();
   initSidebarControls();

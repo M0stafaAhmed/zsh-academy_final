@@ -33,7 +33,7 @@ function openProgressDialog(mode){
    }else if(mode==='import'&&!incoming){
     const selected=file.files[0];if(!selected||selected.size>AcademyBackup.MAX_FILE)throw Error('Select a supported backup file.');
     const info=await AcademyBackup.inspectBackup(new Uint8Array(await selected.arrayBuffer()));incoming=validatePortable(await AcademyBackup.decodeBackup(info,password.value));expected=rawProgress();
-    $('#progress-preview').textContent='Incoming: '+incoming.progress.completedLevels.length+'/7 levels, '+incoming.learning.completed.length+'/18 lessons, '+incoming.progress.attempts.length+' answer-backed attempts. Current: '+STATE.completedLevels.size+'/7 levels, '+LEARNING.completed.length+'/18 lessons. Restore replaces both records; previous stored progress is retained for undo.';
+    $('#progress-preview').textContent='Incoming: '+incoming.progress.completedLevels.length+'/7 levels, '+incoming.learning.completed.length+'/18 lessons, '+incoming.progress.attempts.length+' answer-backed attempts. Current: '+STATE.completedLevels.size+'/7 levels, '+LEARNING.completed.length+'/18 lessons. Restore replaces both records; previous stored progress is retained for undo. Close other Academy tabs before restoring.';
     submit.textContent='Confirm replacement';status.textContent='Validated locally. Review before confirming.';
    }else if(mode==='import'){
     restorePortable(incoming,expected);d.close();location.reload();
