@@ -138,7 +138,7 @@ function initSidebarControls() {
   restorePanel();mobile.addEventListener('change',restorePanel);
 }
 function setPageClass(page) {
-  document.body.classList.remove('show-topic','show-certificate','cert-unlocked');
+  document.body.classList.remove('show-topic','show-certificate','show-progress','cert-unlocked');
   if (page) document.body.classList.add(page);
 }
 function navigateTo(hash) {
@@ -146,7 +146,8 @@ function navigateTo(hash) {
 }
 function applyRoute() {
   const hash = window.location.hash;
-  if (hash === '#certificate') showCertificate(false);
+  if (hash === '#progress') showProgress();
+  else if (hash === '#certificate') showCertificate(false);
   else if (hash.startsWith('#topic/')) {
     const [id,section]=hash.slice(7).split('/');
     if (TOPICS.some(t=>t.id===id)) {showTopic(id,false);if(/^\d+$/.test(section||''))document.getElementById('lesson-section-'+section)?.scrollIntoView({block:'start'});}
@@ -567,8 +568,10 @@ function updateCertName(val) {
 
 /* ── Init ────────────────────────────────────────────── */
 function init() {
+  let recoveryError=null;try{recoverRestore();}catch(e){recoveryError=e;}
   loadState();
   loadLearning();
+  if(recoveryError){storageWritable=false;learningWritable=false;announceStorage('Restore recovery failed. Existing records retained; progress changes are temporary.');}
   buildSidebar();
   updateSidebarProgress();
   initSidebarControls();

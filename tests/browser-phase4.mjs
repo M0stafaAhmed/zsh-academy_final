@@ -92,13 +92,13 @@ try{
  async function checkRows(){const boxes=await page.locator('#search-results [role=option]').evaluateAll(rows=>rows.map(r=>{const b=r.getBoundingClientRect(),title=r.querySelector('b').getBoundingClientRect(),sub=r.querySelector('small').getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height,titleBottom:title.bottom,subTop:sub.top,subBottom:sub.bottom};}));assert.ok(boxes.length>0);for(let i=0;i<boxes.length;i++){const b=boxes[i];assert.ok(b.height>=56&&b.titleBottom<=b.subTop+1&&b.subBottom<=b.bottom+1,'clipped text '+JSON.stringify(b));if(i)assert.ok(b.top>=boxes[i-1].bottom+4,'overlapping rows');}}
  for(const [width,height] of [[1366,720],[800,600],[390,720],[320,568]]){
    await page.setViewportSize({width,height});await page.keyboard.press('Control+k');
-   assert.equal(await page.locator('#search-results [role=option]').count(),70);await checkRows();
+   assert.equal(await page.locator('#search-results [role=option]').count(),71);await checkRows();
    assert.ok(await page.locator('#search-results').evaluate(e=>e.scrollHeight>e.clientHeight));
    await page.keyboard.press('ArrowUp');
    assert.ok(await page.locator('#search-results [aria-selected=true]').evaluate(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.top>=p.top-2&&r.bottom<=p.bottom+2;}));
    await page.keyboard.press('Escape');
  }
- console.log('PASS real Chromium: all 70 search rows non-overlapping, title/context fit, keyboard scroll at four viewports');
+ console.log('PASS real Chromium: all 71 search rows non-overlapping, title/context fit, keyboard scroll at four viewports');
  await page.setViewportSize({width:1440,height:900});
  await page.keyboard.press('Control+k');await page.locator('#lesson-search').fill('array');await page.locator('[data-scope="section"]').click();assert.ok(await page.locator('#search-results [role=option]').count()>0);assert.ok(await page.locator('#search-results mark').count()>0);await checkRows();
  await page.keyboard.press('ArrowDown');assert.ok(await page.locator('#lesson-search').getAttribute('aria-activedescendant'));await page.keyboard.press('Enter');await page.waitForURL(/#topic\/[^/]+\/\d+$/);

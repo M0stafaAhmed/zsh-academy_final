@@ -1,5 +1,5 @@
 {
   "framework": null,
-  "buildCommand": "node tests/phase1.mjs && node tests/phase2.mjs && node tests/phase3.mjs && node tests/phase4.mjs && node tests/phase4a.mjs && node build.mjs",
+  "buildCommand": "node tests/phase1.mjs && node tests/phase2.mjs && node tests/phase3.mjs && node tests/phase4.mjs && node tests/phase4a.mjs && node tests/phase4b.mjs && node build.mjs",
   "outputDirectory": "dist"
 }
