@@ -17,7 +17,8 @@ const server=createServer((req,res)=>{const [,version,file='']=new URL(req.url,'
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true});
-const result={baseline,released,runner:{cpu:cpus()[0]?.model,cores:cpus().length,ramBytes:totalmem(),browser:browser.version(),node:process.version},trials:12,profiles:{},budgets:{p50Ratio:1.25,p95Ratio:1.25,desktopSlackMs:75,mobileSlackMs:150},externalNetwork:'blocked identically',cache:'fresh browser context per trial, no-store',payload:{}};
+const candidate=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const result={baseline,released,candidate,runner:{cpu:cpus()[0]?.model,cores:cpus().length,ramBytes:totalmem(),browser:browser.version(),node:process.version},trials:12,profiles:{},budgets:{p50Ratio:1.25,p95Ratio:1.25,desktopSlackMs:75,mobileSlackMs:150},externalNetwork:'blocked identically',cache:'fresh browser context per trial, no-store',payload:{}};
 for(const [v,files] of Object.entries(packs)){const names=Object.keys(files).filter(n=>!['certificate-vendor.js','favicon.svg'].includes(n));result.payload[v]={raw:names.reduce((s,n)=>s+files[n].length,0),gzip:names.reduce((s,n)=>s+zipped[v][n].length,0),lazyVendorGzip:zipped[v]['certificate-vendor.js']?.length??0};}
 function stats(a){const b=[...a].sort((x,y)=>x-y);return {p50:+((b[5]+b[6])/2).toFixed(2),p95:+b[Math.ceil(.95*b.length)-1].toFixed(2),min:+b[0].toFixed(2),max:+b.at(-1).toFixed(2)}}
 async function trial(v,profile){
@@ -48,6 +49,6 @@ try{
   result.profiles[name]={profile,metrics,samples};console.log('PHASE5_PROFILE '+JSON.stringify({name,metrics}));
  }
  result.pass=Object.values(result.profiles).every(p=>['ready','dcl','lesson','home'].every(k=>p.metrics[k]?.pass===true));
- await mkdir('browser-evidence',{recursive:true});await writeFile('browser-evidence/phase5-performance.json',JSON.stringify(result,null,2));console.log('PHASE5_SUMMARY '+JSON.stringify({runner:result.runner,payload:result.payload,pass:result.pass}));
+ await mkdir('browser-evidence',{recursive:true});await writeFile('browser-evidence/phase5-performance.json',JSON.stringify(result,null,2));console.log('PHASE5_SUMMARY '+JSON.stringify({candidate:result.candidate,runner:result.runner,payload:result.payload,pass:result.pass}));
  assert.ok(result.pass,'Material performance regression against matched original baseline');
 }finally{await browser.close();server.close()}
