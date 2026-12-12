@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-package-lock
+      - run: npm ci
       - run: node build.mjs
       - run: npx playwright install --with-deps chromium
       - run: node tests/performance-phase5.mjs
