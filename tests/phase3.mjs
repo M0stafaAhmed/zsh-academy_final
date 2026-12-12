@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const source=['content/curriculum.js','content/quizzes.js','content/learning.js','app/learning.js'].map(read).join('\n');
+const source=['content/curriculum.js','content/quizzes.js','content/learning.js','app/state.js','app/learning.js'].map(read).join('\n');
 const run=new Function('localStorage',source+'\nreturn {TOPICS,QUIZZES,QUESTION_POOLS,LESSON_PRACTICE,LEARNING,loadLearning,saveLearning,visitLesson,finishLesson,practiceAnswer,resumeTopic,makeAttempt,rememberAttempt,normalizeLearning};');
 const records=new Map([['zsh-academy-state-v2','original']]);const storage={getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,v)};
 let a=run(storage);a.loadLearning();assert.equal(a.TOPICS.length,18);assert.equal(Object.keys(a.LESSON_PRACTICE).length,18);assert.equal(Object.values(a.QUIZZES).flat().length,28);

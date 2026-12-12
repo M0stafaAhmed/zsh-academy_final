@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {build as bundleVendor} from 'esbuild';
 const root = dirname(fileURLToPath(import.meta.url));
 const read = p => readFileSync(resolve(root,p),'utf8');
-const order = ['content/curriculum.js','content/quizzes.js','app/state.js','app/highlight.js','content/learning.js','app/learning.js','app/backup.js','app/progress.js','app/certificate.js','app/appearance.js','script.js'];
+const order = ['content/curriculum.js','content/quizzes.js','app/state.js','app/highlight.js','content/learning.js','app/learning.js','app/backup.js','app/persistence.js','app/progress.js','app/certificate.js','app/appearance.js','script.js'];
 const source = read('index.html');
 const expected = order.map(p=>'<script src="'+p+'"></script>').join('\n');
 if (!source.includes(expected)) throw Error('Unexpected application script order');

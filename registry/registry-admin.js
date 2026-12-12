@@ -8,6 +8,7 @@ async function refresh(){
  text('admin-status','Loading registry…');
  try{
   const r=await fetch('/api/certificates?admin=1',{headers:{Authorization:'Bearer '+key},cache:'no-store'});
+  if(r.status===429)throw Error('Too many registry requests. Wait a minute and try again.');
   const data=await r.json();if(token!==generation)return;
   if(!r.ok)throw Error(data.error??'Owner access denied.');
   el('admin-login').hidden=true;el('admin-content').hidden=false;text('admin-environment',data.environment==='preview'?'Development preview':'Production');text('admin-total',data.total);text('admin-average',data.total?data.average+'%':'—');text('admin-lookups',data.lookups);el('admin-rows').replaceChildren();el('admin-empty').hidden=data.records.length>0;

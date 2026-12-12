@@ -136,18 +136,18 @@ function writeSnapshot(s,storage=localStorage){
 }
 function readJournal(storage=localStorage){
  const raw=storage.getItem(RESTORE_KEY);if(raw===null)return null;
- const j=JSON.parse(raw);if(!exactKeys(j,['version','pending','before'])||j.version!==1||typeof j.pending!=='boolean'||!validSnapshot(j.before))throw Error('Invalid restore journal');
+ const j=JSON.parse(raw);if(!exactKeys(j,['version','pending','before',...(Object.hasOwn(j??{},'epoch')?['epoch']:[])])||(Object.hasOwn(j,'epoch')&&(typeof j.epoch!=='string'||!/^[a-f0-9-]{36}$/.test(j.epoch)))||j.version!==1||typeof j.pending!=='boolean'||!validSnapshot(j.before))throw Error('Invalid restore journal');
  return j;
 }
 // Write-ahead journal. A failed/interrupted replacement is restored before the next load.
 function recoverRestore(storage=localStorage){
- const j=readJournal(storage);if(j?.pending){writeSnapshot(j.before,storage);storage.setItem(RESTORE_KEY,JSON.stringify({...j,pending:false}));}
+ const j=readJournal(storage);if(j?.pending){writeSnapshot(j.before,storage);storage.setItem(RESTORE_KEY,JSON.stringify({...j,epoch:j.epoch??crypto.randomUUID(),pending:false}));}
 }
 function replaceProgress(next,expected,storage=localStorage){
  if(!validSnapshot(next)||!validSnapshot(expected))throw Error('Invalid restore data');
  if(JSON.stringify(rawProgress(storage))!==JSON.stringify(expected))throw Error('Progress changed after preview. Review the backup again.');
  const previous=readJournal(storage);if(previous?.pending)throw Error('An interrupted restore must be recovered first.');
- const j={version:1,pending:true,before:expected};
+ const j={version:1,pending:true,before:expected,epoch:crypto.randomUUID()};
  storage.setItem(RESTORE_KEY,JSON.stringify(j)); // failure here leaves both records untouched
  try{writeSnapshot(next,storage);storage.setItem(RESTORE_KEY,JSON.stringify({...j,pending:false}));}
  catch(e){try{writeSnapshot(expected,storage);if(previous)storage.setItem(RESTORE_KEY,JSON.stringify(previous));else storage.removeItem(RESTORE_KEY);}catch(_){throw Error('Restore interrupted. Reload to recover the prior record before continuing.');}throw Error('Restore failed. Previous progress restored.');}

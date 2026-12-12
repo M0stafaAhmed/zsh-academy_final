@@ -40,6 +40,18 @@ try{
  await page.goto(url+new URL(registered.lookupUrl).pathname+new URL(registered.lookupUrl).search);
  await page.locator('#lookup-result').waitFor();assert.equal(await page.locator('#lookup-name').textContent(),'مصطفى أحمد');assert.equal(rows[0].lookups,1);
  await page.goto(url+'/admin/');assert.ok(await page.locator('#admin-content').isHidden());await page.locator('#admin-key').fill(key);await page.locator('#admin-form button').click();await page.locator('#admin-content').waitFor();assert.equal(await page.locator('#admin-total').textContent(),'1');assert.equal(await page.locator('#admin-lookups').textContent(),'1');await page.locator('#admin-lock').click();assert.ok(await page.locator('#admin-content').isHidden());
- console.log('PASS browser registry: consent, real handler, registered PDF, URL QR payload, lookup and owner dashboard in isolated store');
+ // Edge throttling may return plain text instead of a JSON response. Simulate only the response, not live traffic.
+ await page.route('**/api/certificates?admin=1',route=>route.fulfill({status:429,contentType:'text/plain',body:'Too Many Requests'}));
+ await page.locator('#admin-key').fill(key);await page.locator('#admin-form button').click();
+ await page.locator('#admin-status').getByText('Too many registry requests. Wait a minute and try again.',{exact:true}).waitFor();
+ assert.ok(await page.locator('#admin-content').isHidden());await page.unroute('**/api/certificates?admin=1');
+ await page.route('**/api/certificates?id=*',route=>route.fulfill({status:429,contentType:'text/plain',body:'Too Many Requests'}));
+ await page.goto(url+new URL(registered.lookupUrl).pathname+new URL(registered.lookupUrl).search);
+ await page.locator('#lookup-status').getByText('Too many registry requests. Wait a minute and retry this link.',{exact:true}).waitFor();assert.ok(await page.locator('#lookup-result').isHidden());await page.unroute('**/api/certificates?id=*');
+ await page.goto(url+'/#certificate');await page.locator('#cert-canvas').waitFor();await page.locator('#cert-name-input').fill('QA throttled registration');await page.locator('#cert-ack').check();await page.locator('#cert-register').check();
+ await page.route('**/api/certificates',route=>route.fulfill({status:429,contentType:'text/plain',body:'Too Many Requests'}));
+ await page.locator('#cert-download').click();await page.locator('#cert-status').getByText('Too many registry requests. Wait a minute, or uncheck registration to download locally.',{exact:true}).waitFor();
+ await page.locator('#cert-register').uncheck();const localRetry=page.waitForEvent('download');await page.locator('#cert-download').click();assert.ok((await localRetry).suggestedFilename().endsWith('.pdf'));await page.unroute('**/api/certificates');assert.equal(rows.length,1);
+ console.log('PASS browser registry: consent, real handler, registered PDF, URL QR payload, lookup and owner dashboard in isolated store; simulated edge 429 handled in all three screens; local PDF still available');
  assert.deepEqual(errors,[]);console.log('PASS real Chromium Phase 4C: locked preview visible, imported QA state, Arabic name, removed QA stripe, PDF download and A4 landscape dimensions, mobile width and no saved new name');
 }finally{await browser.close();server.close();}

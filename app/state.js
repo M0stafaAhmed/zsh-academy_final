@@ -88,6 +88,9 @@ function normalizeProgress(input,sourceVersion) {
   return {...old,qaFixture:input.qaFixture===true||old.certName==='Zsh Academy QA - Sample (TEST ONLY)',attempts,historicalScores:{latest:historical.latest,best:historical.best}};
 }
 let storageWritable = true;
+// Strict mode is enabled only within a browser persistence transaction.
+let strictPersistence = false;
+function requireCoordinatedWrite(){if(typeof progressLockHeld!=='undefined'&&!progressLockHeld&&typeof document!=='undefined')throw Error('Progress write requires the shared browser transaction.');}
 function announceStorage(message) {
   STATE.storageNotice = message;
   if (typeof document !== 'undefined') {
@@ -100,11 +103,12 @@ function progressRecord(){
     attempts:STATE.attempts,legacyReview:STATE.legacyReview,certName:STATE.certName,completedAt:STATE.completedAt,...(STATE.qaFixture?{qaFixture:true}:{})};
 }
 function saveState() {
-  if (!storageWritable) return false;
+  requireCoordinatedWrite();
+  if (!storageWritable){if(strictPersistence)throw Error('Stored progress must be recovered first.');return false;}
   try {
     localStorage.setItem(STATE_KEY, JSON.stringify(progressRecord()));
     return true;
-  } catch(e) { announceStorage('Progress could not be saved. Keep this tab open; browser storage is unavailable.'); return false; }
+  } catch(e) { announceStorage('Progress could not be saved. Keep this tab open; browser storage is unavailable.'); if(strictPersistence)throw Error(STATE.storageNotice);return false; }
 }
 function loadState() {
   try {
@@ -112,7 +116,7 @@ function loadState() {
     const previous=current===null?localStorage.getItem(PREVIOUS_STATE_KEY):null;
     const legacy=current===null&&previous===null?localStorage.getItem(LEGACY_STATE_KEY):null;
     const raw=current??previous??legacy;
-    if(raw===null)return;
+    if(raw===null){Object.assign(STATE,{completedLevels:new Set(),quizScores:{},bestPasses:{},legacyReview:[],qaFixture:false,attempts:[],historicalScores:{latest:{},best:{}},certName:'',completedAt:null});return;}
     Object.assign(STATE,normalizeProgress(JSON.parse(raw),current!==null?3:previous!==null?2:1));
     if(STATE.legacyReview.length)announceStorage('Some historical completion records lack a recorded passing score. Original progress is preserved; review these levels before certificate issuance.');
     if(current===null)saveState();

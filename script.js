@@ -176,7 +176,7 @@ function showTopic(id, route = true) {
   if (route && window.location.hash !== '#topic/'+id) {navigateTo('#topic/'+id);return;}
   if (window.innerWidth <= 700) setSidebarOpen(false);
   STATE.currentTopic = id;
-  visitLesson(id);
+  void progressTransaction(()=>visitLesson(id)).then(updateSyncedProgressUI).catch(progressFailure);
   setPageClass('show-topic');
   updateSidebarProgress();
   renderTopic(topic);
@@ -282,8 +282,8 @@ function renderTopic(topic) {
   page.querySelectorAll('[data-jump]').forEach(btn=>btn.addEventListener('click',()=>document.getElementById(btn.dataset.jump)?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})));
   page.querySelectorAll('.copy-btn').forEach(attachCopyHandler);
   const form = page.querySelector('#practice-form');
-  if(form) form.addEventListener('submit', e=>{e.preventDefault();const result=practiceAnswer(topic.id,page.querySelector('#practice-answer').value);if(result)page.querySelector('#practice-feedback').textContent=(result.ok?'Correct. ':'Not yet. Expected: '+result.expected+'. ')+result.feedback+(LEARNING.notice?' '+LEARNING.notice:'');});
-  const finish=page.querySelector('#finish-lesson');if(finish)finish.addEventListener('click',()=>{finishLesson(topic.id);updateSidebarProgress();finish.disabled=true;finish.textContent='Lesson complete';page.querySelector('#lesson-status').textContent=LEARNING.notice||'Saved locally.';});
+  if(form) form.addEventListener('submit', async e=>{e.preventDefault();const input=form.querySelector('#practice-answer'),feedback=page.querySelector('#practice-feedback');const value=input.value;try{const result=await progressTransaction(()=>practiceAnswer(topic.id,value));if(result&&feedback.isConnected)feedback.textContent=(result.ok?'Correct. ':'Not yet. Expected: '+result.expected+'. ')+result.feedback;updateSidebarProgress();}catch(err){progressFailure(err);if(feedback.isConnected)feedback.textContent=err.message;}});
+  const finish=page.querySelector('#finish-lesson');if(finish)finish.addEventListener('click',async()=>{const status=page.querySelector('#lesson-status');finish.disabled=true;finish.dataset.saving='1';try{await progressTransaction(()=>finishLesson(topic.id));updateSidebarProgress();if(finish.isConnected){finish.textContent='Lesson complete';status.textContent='Saved locally.';}}catch(err){progressFailure(err);if(finish.isConnected){finish.disabled=false;status.textContent=err.message;}}finally{delete finish.dataset.saving;}});
 }
 
 function renderSection(sec) {
@@ -338,13 +338,14 @@ function attachCopyHandler(btn) {
 /* ── Quiz logic ──────────────────────────────────────── */
 let quizState = {};
 let quizReturnFocus = null;
+let quizOpening=false;
 
-function openQuiz(levelId) {
+async function openQuiz(levelId) {
+  if(quizOpening)return;quizOpening=true;
   if (!$('#quiz-overlay').classList.contains('open')) quizReturnFocus = document.activeElement;
-  const questions = makeAttempt(levelId);
-  if (questions.length!==4) return;
-  rememberAttempt(levelId,questions);
-  quizState = { levelId, questions, current: 0, score: 0, answered: false, missed:[], responses:[], attemptId:crypto.randomUUID(), startedAt:new Date().toISOString(), submitted:false };
+  let selection;try{selection=await progressTransaction(()=>{const questions=makeAttempt(levelId);if(questions.length!==4)return null;rememberAttempt(levelId,questions);return {questions,epoch:progressEpoch};});}catch(err){progressFailure(err);return;}finally{quizOpening=false}
+  if(!selection)return;const {questions,epoch}=selection;
+  quizState = { levelId, questions, current: 0, score: 0, answered: false, missed:[], responses:[], attemptId:crypto.randomUUID(), startedAt:new Date().toISOString(), submitted:false,epoch };
   renderQuizQuestion();
   $('#quiz-overlay').classList.add('open');
   $('#app').inert=true;
@@ -418,14 +419,20 @@ function nextQuestion() {
   }
 }
 
-function showQuizResults() {
-  if(quizState.submitted || !quizState.questions || quizState.responses.length!==quizState.questions.length)return;
+async function showQuizResults() {
+  if(quizState.submitting||quizState.submitted || !quizState.questions || quizState.responses.length!==quizState.questions.length)return;
   const { score, questions, levelId } = quizState;
   const total = questions.length;
   const pct = Math.round((score / total) * 100);
   const passed = score / total >= 0.75;
 
-  recordAssessment({id:quizState.attemptId,edition:ASSESSMENT_EDITION,level:levelId,startedAt:quizState.startedAt,submittedAt:new Date().toISOString(),answers:quizState.responses,score,total,passed});
+  const attemptState=quizState;
+  attemptState.submitting=true;
+  attemptState.submission??={id:attemptState.attemptId,edition:ASSESSMENT_EDITION,level:levelId,startedAt:attemptState.startedAt,submittedAt:new Date().toISOString(),answers:attemptState.responses,score,total,passed};
+  try{await progressTransaction(()=>recordAssessment(attemptState.submission),{expectedEpoch:attemptState.epoch});}
+  catch(err){progressFailure(err);if(quizState===attemptState){const modal=$('#quiz-modal');modal.innerHTML='<div class="quiz-result"><h2>Assessment not saved</h2><p role="alert">'+escHtml(err.message)+'</p><button class="btn-quiz-action btn-secondary" onclick="showQuizResults()">Retry save</button><button class="btn-quiz-action btn-secondary" onclick="closeQuiz()">Close</button></div>';}return;}
+  finally{attemptState.submitting=false}
+  if(quizState!==attemptState)return;
   quizState.submitted=true;
   updateSidebarProgress();
 
@@ -448,12 +455,13 @@ function showQuizResults() {
       ${quizState.missed.length?`<div class="tip-box"><strong>Review these learning objectives</strong>${quizState.missed.map(q=>`<p>${escHtml(q.q)} — ${escHtml(q.exp)} <a href="#topic/${q.topicId}" onclick="closeQuiz()">Review lesson</a></p>`).join('')}</div>`:''}
       <div>
         ${!passed ? `<button class="btn-quiz-action btn-secondary" onclick="openQuiz(${levelId})">↩ Retry Quiz</button>` : ''}
-        ${passed ? `<button class="btn-quiz-action btn-success" onclick="closeQuiz(); markLevelComplete(${levelId})">✓ Mark Level Complete</button>` : ''}
+        ${passed ? `<button class="btn-quiz-action btn-success" onclick="completeQuizLevel(${levelId})">✓ Mark Level Complete</button>` : ''}
         <button class="btn-quiz-action btn-secondary" onclick="closeQuiz()">Close</button>
       </div>
     </div>`;
 }
 
+function completeQuizLevel(level){const epoch=quizState.epoch;closeQuiz();void markLevelComplete(level,epoch);}
 function closeQuiz() {
   $('#quiz-overlay').classList.remove('open');
   $('#app').inert=false;
@@ -468,8 +476,9 @@ function closeQuiz() {
 }
 
 /* ── Level completion ────────────────────────────────── */
-function markLevelComplete(lvl) {
-  if (isLevelComplete(lvl) || !completeLevel(lvl)) return;
+async function markLevelComplete(lvl,epoch=progressEpoch) {
+  let changed;try{changed=await progressTransaction(()=>!isLevelComplete(lvl)&&completeLevel(lvl),{expectedEpoch:epoch});}catch(err){progressFailure(err);return;}
+  if(!changed)return;
   updateSidebarProgress();
 
   // Flash feedback
@@ -492,12 +501,9 @@ function markLevelComplete(lvl) {
 
 /* ── Certificate ─────────────────────────────────────── */
 /* ── Init ────────────────────────────────────────────── */
-function init() {
-  let recoveryError=null;try{recoverRestore();}catch(e){recoveryError=e;}
-  if(recoveryError){storageWritable=false;learningWritable=false;}
-  loadState();
-  loadLearning();
-  if(recoveryError){announceStorage('Restore recovery failed. Existing records retained; progress changes are temporary.');}
+async function init() {
+  await initializeProgress();
+  installProgressSynchronization();
   buildSidebar();
   updateSidebarProgress();
   initSidebarControls();
