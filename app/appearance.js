@@ -1,8 +1,28 @@
 'use strict';
 const THEME_KEY='zsh-academy-theme';
-const THEME_DURATION=820;
+const THEME_DURATION=1180;
 const THEME_WATCHDOG=3000;
-function themeRadius(x,y,w,h){return Math.ceil(Math.hypot(Math.max(x,w-x),Math.max(y,h-y)))+24;}
+const SIGNAL_POINTS=Object.freeze([[10,155],[68,155],[95,94],[140,94],[162,153],[204,58],[235,120],[285,120],[314,83],[350,83]].map(Object.freeze));
+function signalPath(points=SIGNAL_POINTS){return points.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ');}
+function signalEase(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
+function signalFrame(origin,w,h,t){
+ const extend=signalEase(t/.30),spread=signalEase((t-.30)/.52);
+ const center=Math.max(h*.28,Math.min(h*.72,origin.reduce((s,p)=>s+p[1],0)/origin.length));
+ const amplitude=Math.min(h*.38,240);
+ const points=SIGNAL_POINTS.map(([x,y],i)=>[origin[i][0]+((x-10)/340*(w+4)-2-origin[i][0])*extend,origin[i][1]+(center+(y-110)/100*amplitude-origin[i][1])*extend]);
+ const upper=points.map(([x,y])=>[x,y-2+(-3-y)*spread]);
+ const lower=points.map(([x,y])=>[x,y+2+(h+3-y)*spread]);
+ return {points,upper,lower,opacity:1-signalEase((t-.82)/.18),covered:t>=.82};
+}
+function signalOrigin(w,h){
+ const svg=document.querySelector('.signal-diagram'),rect=svg?.getBoundingClientRect(),matrix=svg?.getScreenCTM?.();
+ if(matrix&&rect.width>0&&rect.height>0&&rect.top>=0&&rect.bottom<=h&&rect.left>=0&&rect.right<=w){
+  return SIGNAL_POINTS.map(([x,y])=>{const q=new DOMPoint(x,y).matrixTransform(matrix);return [q.x,q.y];});
+ }
+ // A lesson or scrolled dashboard has no visible instrument. Launch the same waveform at centre.
+ const width=Math.min(300,w*.65),height=Math.min(180,h*.35);
+ return SIGNAL_POINTS.map(([x,y])=>[(w-width)/2+x/360*width,(h-height)/2+y/240*height]);
+}
 function resolveAcademyTheme(value){return value==='light'?'light':'dark';}
 function lessonMatches(topic,query){const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);const text=[topic.title,topic.description,...topic.tags,...topic.sections.map(s=>s.heading)].join(' ').toLowerCase();return terms.every(t=>text.includes(t));}
 function paletteItems(topics){
@@ -29,37 +49,37 @@ function initAppearance(){
   target=resolveAcademyTheme(target);
   if(active){queued={target,persist,explicit};return;}
   if(target===root.dataset.theme)return;
-  // The theme button is an intentional action: animate it even when ambient motion is reduced.
-  // Background synchronization respects the system preference. Missing native support switches directly.
-  if((motion.matches&&!explicit)||document.hidden||typeof document.startViewTransition!=='function'){apply(target,persist);return;}
-  const rect=toggle.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-  const job={target,persist,explicit,done:false,view:null,timer:0,finish:null};active=job;
-  root.style.setProperty('--theme-origin-x',x+'px');root.style.setProperty('--theme-origin-y',y+'px');root.style.setProperty('--theme-radius',themeRadius(x,y,innerWidth,innerHeight)+'px');
-  root.style.setProperty('--theme-duration',THEME_DURATION+'ms');
+  if((motion.matches&&!explicit)||document.hidden){apply(target,persist);return;}
+  const w=innerWidth,h=innerHeight,origin=signalOrigin(w,h);
+  const layer=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  layer.setAttribute('class','theme-wave');layer.setAttribute('aria-hidden','true');layer.setAttribute('focusable','false');layer.setAttribute('viewBox','0 0 '+w+' '+h);layer.setAttribute('preserveAspectRatio','none');layer.dataset.target=target;
+  layer.innerHTML='<path class="wave-fill"/><path class="wave-edge wave-upper"/><path class="wave-edge wave-lower"/><path class="wave-core"/>';
+  const fill=layer.querySelector('.wave-fill'),upper=layer.querySelector('.wave-upper'),lower=layer.querySelector('.wave-lower'),core=layer.querySelector('.wave-core');
+  const job={target,persist,explicit,done:false,committed:false,frame:0,timer:0,finish:null};active=job;
   root.dataset.themeTransitioning='';toggle.setAttribute('aria-busy','true');
-  const live=()=>active===job&&!job.done;
-  function finish(interrupted=false){
-   if(!live())return;job.done=true;clearTimeout(job.timer);
-   if(interrupted)try{job.view?.skipTransition()}catch(e){}
-   // Apply while descendant transitions are still disabled; flush before removing the guard.
-   apply(job.target,job.persist);void getComputedStyle(root).color;
-   delete root.dataset.themeTransitioning;toggle.removeAttribute('aria-busy');
-   for(const prop of ['--theme-origin-x','--theme-origin-y','--theme-radius','--theme-duration'])root.style.removeProperty(prop);
+  function commit(){if(job.committed)return;job.committed=true;apply(target,persist);void getComputedStyle(root).color;}
+  function finish(){
+   if(active!==job||job.done)return;job.done=true;cancelAnimationFrame(job.frame);clearTimeout(job.timer);
+   commit();layer.remove();delete root.dataset.themeTransitioning;toggle.removeAttribute('aria-busy');
    active=null;const next=queued;queued=null;if(next&&next.target!==root.dataset.theme)choose(next.target,next.persist,next.explicit);
   }
-  job.finish=finish;job.timer=setTimeout(()=>finish(true),THEME_WATCHDOG);
-  try{
-   job.view=document.startViewTransition(()=>{if(live()){apply(job.target,false);void getComputedStyle(root).color;}});
-   // The sole visual animation is defined in CSS before the snapshots exist.
-   // A rejected ready promise must never restart an old request or flash back to its source palette.
-   job.view.ready.catch(()=>finish(true));
-   job.view.finished.then(()=>finish(),()=>finish(true));
-  }catch(e){finish(true);}
+  function paint(t){
+   const m=signalFrame(origin,w,h,t);
+   fill.setAttribute('d',signalPath(m.upper)+' '+signalPath([...m.lower].reverse()).replace(/^M/,'L')+' Z');
+   upper.setAttribute('d',signalPath(m.upper));lower.setAttribute('d',signalPath(m.lower));core.setAttribute('d',signalPath(m.points));core.style.opacity=String(1-signalEase((t-.25)/.25));
+   layer.style.opacity=String(m.opacity);
+   layer.dataset.stage=t<.30?'breakout':t<.82?'expanding':'settling';
+   if(m.covered)commit();
+  }
+  job.finish=finish;paint(0);document.body.appendChild(layer);
+  const started=performance.now();
+  function tick(now){if(active!==job||job.done)return;const t=Math.max(0,Math.min(1,(now-started)/THEME_DURATION));paint(t);if(t>=1)finish();else job.frame=requestAnimationFrame(tick);}
+  job.timer=setTimeout(finish,THEME_WATCHDOG);job.frame=requestAnimationFrame(tick);
  }
  toggle.addEventListener('click',()=>{const desired=queued?.target??active?.target??root.dataset.theme;choose(desired==='dark'?'light':'dark',true,true);});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)active?.finish(true);});
- motion.addEventListener?.('change',()=>{if(motion.matches&&active&&!active.explicit)active.finish(true);});
- window.addEventListener('resize',()=>active?.finish(true));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)active?.finish();});
+ motion.addEventListener?.('change',()=>{if(motion.matches&&active&&!active.explicit)active.finish();});
+ window.addEventListener('resize',()=>active?.finish());
  window.addEventListener('storage',e=>{if(e.key===THEME_KEY)choose(e.newValue,false);});
  const dialog=document.getElementById('search-dialog'),input=document.getElementById('lesson-search'),results=document.getElementById('search-results'),trigger=document.getElementById('search-trigger'),count=document.getElementById('search-count');
  const items=paletteItems(TOPICS);let scope='all',matches=[],selected=0,returnFocus=null;

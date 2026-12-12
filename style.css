@@ -1355,25 +1355,23 @@ html{font-size:15px;scroll-padding-top:90px}body{background:var(--bg);color:var(
 @media(max-width:900px){:root{--sidebar-w:282px}.workbench-panel{padding-inline:11px}}
 @media(max-width:700px){:root{--sidebar-w:min(318px,92vw)}#sidebar.collapsed{width:64px!important;min-width:64px!important}#sidebar.collapsed .workbench-panel{display:none}.workbench-panel{padding-top:18px}.workbench-rail{padding-top:13px}}
 
-/* One native snapshot reveal. No independent overlay, timers for visual handoff,
-   competing Web Animations, or mixed full-page palette. */
-@property --academy-reveal-radius{syntax:"<length>";inherits:false;initial-value:0px}
+/* Academy signal: shared heartbeat geometry in the instrument and fullscreen transition. */
 :root[data-theme-transitioning],:root[data-theme-transitioning] *,:root[data-theme-transitioning] *::before,:root[data-theme-transitioning] *::after{transition:none!important}
 :root[data-theme-transitioning] .theme-control::before{opacity:0!important;transform:scale(.05)!important}
-:root[data-theme-transitioning]::view-transition{pointer-events:none}
-:root[data-theme-transitioning]::view-transition-group(root){animation:none}
-:root[data-theme-transitioning]::view-transition-image-pair(root){isolation:isolate}
-:root[data-theme-transitioning]::view-transition-old(root),:root[data-theme-transitioning]::view-transition-new(root){animation:none;mix-blend-mode:normal;opacity:1}
-:root[data-theme-transitioning]::view-transition-old(root){z-index:1}
-:root[data-theme-transitioning]::view-transition-new(root){z-index:2;animation:academy-circle-reveal var(--theme-duration,820ms) cubic-bezier(.42,0,.58,1) both}
-/* Explicit theme-button motion is independent of the system's ambient animation preference.
-   This narrow override never re-enables other reduced-motion effects. */
-:root[data-theme-transitioning]::view-transition-new(root){animation-duration:var(--theme-duration,820ms)!important}
-@keyframes academy-circle-reveal{from{clip-path:circle(0px at var(--theme-origin-x) var(--theme-origin-y))}to{clip-path:circle(var(--theme-radius) at var(--theme-origin-x) var(--theme-origin-y))}}
-@supports (mask-image:radial-gradient(circle,#000,transparent)){
- :root[data-theme-transitioning]::view-transition-new(root){animation-name:academy-feather-reveal;mask-image:radial-gradient(circle at var(--theme-origin-x) var(--theme-origin-y),#000 max(0px,calc(var(--academy-reveal-radius) - 16px)),transparent var(--academy-reveal-radius));mask-repeat:no-repeat;mask-size:100% 100%}
- @keyframes academy-feather-reveal{from{--academy-reveal-radius:0px}to{--academy-reveal-radius:var(--theme-radius)}}
-}
+.signal-diagram .signal-line{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
+.signal-diagram .signal-traveller{stroke-dasharray:12 88;stroke-dashoffset:100;animation:academy-signal-travel 3.8s linear infinite!important;animation-duration:3.8s!important}
+.signal-diagram .signal-nodes circle{animation:academy-signal-node 3.8s ease-in-out infinite!important;animation-duration:3.8s!important}
+.signal-diagram .signal-nodes circle:nth-child(2){animation-delay:.9s!important}
+.signal-diagram .signal-nodes circle:nth-child(3){animation-delay:1.8s!important}
+@keyframes academy-signal-travel{to{stroke-dashoffset:0}}
+@keyframes academy-signal-node{0%,100%{opacity:.65}50%{opacity:1}}
+:root[data-theme-transitioning] .signal-traveller,:root[data-theme-transitioning] .signal-nodes circle{animation-play-state:paused!important}
+.theme-wave{position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;pointer-events:none;overflow:hidden;display:block}
+.theme-wave[data-target=light]{--wave-bg:#f4f5ef;--wave-ink:#096b51;--wave-edge:#65ac94}
+.theme-wave[data-target=dark]{--wave-bg:#0c1518;--wave-ink:#72e0b7;--wave-edge:#b5adf3}
+.theme-wave .wave-fill{fill:var(--wave-bg)}
+.theme-wave .wave-edge,.theme-wave .wave-core{fill:none;stroke:var(--wave-edge);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.theme-wave .wave-core{stroke:var(--wave-ink);stroke-width:3}
 /* Command palette */
 #search-dialog{width:min(680px,calc(100% - 24px));max-height:min(760px,87dvh);margin:6vh auto auto;padding:22px;overflow:hidden;border-radius:22px;box-shadow:0 25px 95px #0006}
 #search-dialog[open]{display:flex;flex-direction:column;gap:13px;animation:palette-enter .18s ease-out}
