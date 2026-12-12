@@ -32,10 +32,10 @@ try{
    });
    const origin=await page.locator('.signal-diagram .signal-line').evaluate(el=>{const p=el.getPointAtLength(0).matrixTransform(el.getScreenCTM());return [p.x,p.y]});
    await page.locator('#theme-toggle').click();
-   await page.locator('.theme-wave[data-stage="breakout"]').waitFor({state:'visible'});await capture(preference+'-'+target+'-breakout');
-   await page.locator('.theme-wave[data-stage="expanding"]').waitFor({state:'visible'});await page.waitForTimeout(180);await capture(preference+'-'+target+'-expand');
-   await page.locator('.theme-wave[data-stage="settling"]').waitFor({state:'visible'});await capture(preference+'-'+target+'-handoff');
+   // Never block on screenshots of transient stages: capture can outlast a stage.
+   // The independent RAF observer records every available frame; require all stages below.
    await idle();const samples=await page.evaluate(()=>window.__waveSamples);
+   await writeFile('browser-evidence/'+preference+'-'+target+'-wave-frames.json',JSON.stringify(samples,null,2));
    const first=samples[0],mid=samples.filter(x=>x.stage==='expanding'),handoff=samples.find(x=>x.theme===target);
    assert.ok(first&&first.stage==='breakout'&&Math.abs(first.left-origin[0])<35,'wave did not originate at the instrument '+JSON.stringify({first,origin}));
    assert.ok(mid.length>=5&&mid.some(x=>x.width>=1365),'wave did not break across the screen');
