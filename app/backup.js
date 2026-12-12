@@ -66,7 +66,7 @@ async function encodeBackup(state,password=''){
  const raw=encoder.encode(JSON.stringify(state));if(raw.length>MAX_DATA)throw Error('Progress exceeds the supported backup size.');
  const protectedMode=Boolean(password);if(protectedMode&&password.length<8)throw Error('Use a passphrase of at least 8 characters.');
  const salt=protectedMode?random(16):null,iv=protectedMode?random(12):null;
- const metadata={format:'zshacademy',version:1,createdAt:new Date().toISOString(),compression:'gzip',protection:protectedMode?'aes-256-gcm':'none',...(protectedMode?{kdf:'pbkdf2-sha256',iterations:600000,salt:hex(salt),iv:hex(iv)}:{}),notice:NOTICE};
+ const metadata={format:'zshacademy',version:1,createdAt:new Date().toISOString(),compression:'gzip',protection:protectedMode?'aes-256-gcm':'none',...(protectedMode?{kdf:'pbkdf2-sha256',iterations:600000,salt:hex(salt),iv:hex(iv)}:{}),notice:NOTICE,...(state.progress?.qaFixture?{fixture:'SYNTHETIC QA ONLY — not actual educational achievements.'}:{})};
  const header=encoder.encode(JSON.stringify(metadata));const length=new Uint8Array(4);new DataView(length.buffer).setUint32(0,header.length);
  let payload=await transform(raw,new CompressionStream('gzip'),MAX_FILE);
  if(protectedMode)payload=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:header},await keyFor(password,salt),payload));
@@ -82,6 +82,7 @@ async function inspectBackup(bytes){
  const body=bytes.subarray(0,bytes.length-32);if(!equal(await digest(body),bytes.subarray(bytes.length-32)))throw Error('Backup integrity check failed. Choose an intact copy.');
  const header=bytes.slice(offset,offset+n);let m;try{m=JSON.parse(decoder.decode(header))}catch{throw Error('Invalid backup header.')}
  if(!m||m.format!=='zshacademy'||m.version!==1||m.compression!=='gzip'||!['none','aes-256-gcm'].includes(m.protection)||typeof m.createdAt!=='string'||!Number.isFinite(Date.parse(m.createdAt))||m.notice!==NOTICE)throw Error('Unsupported backup format.');
+ if(Object.hasOwn(m,'fixture')&&(typeof m.fixture!=='string'||!m.fixture.trim()||m.fixture.length>1024))throw Error('Invalid fixture metadata.');
  const encrypted=m.protection==='aes-256-gcm';
  if(encrypted){if(m.kdf!=='pbkdf2-sha256'||m.iterations!==600000)throw Error('Unsupported encryption settings.');unhex(m.salt,16);unhex(m.iv,12)}
  return {legacy:false,encrypted,createdAt:m.createdAt,header,metadata:m,payload:bytes.slice(offset+n,bytes.length-32)};
@@ -90,7 +91,7 @@ async function decodeBackup(info,password=''){
  if(info.legacy)throw Error('Unsupported backup format.');
  let compressed=info.payload;
  if(info.encrypted){const m=info.metadata;try{compressed=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unhex(m.iv,12),additionalData:info.header},await keyFor(password,unhex(m.salt,16)),compressed))}catch{throw Error('Incorrect passphrase or unreadable protected backup.')}}
- try{return JSON.parse(decoder.decode(await transform(compressed,new DecompressionStream('gzip'),MAX_DATA)))}catch(e){if(e.message?.includes('supported size'))throw e;throw Error('Backup data cannot be read.')}
+ try{const data=JSON.parse(decoder.decode(await transform(compressed,new DecompressionStream('gzip'),MAX_DATA)));if(info.metadata.fixture&&data?.progress&&typeof data.progress==='object')data.progress.qaFixture=true;return data}catch(e){if(e.message?.includes('supported size'))throw e;throw Error('Backup data cannot be read.')}
 }
 
 return Object.freeze({NOTICE,MAX_FILE,MAX_DATA,encodeBackup,inspectBackup,decodeBackup});
@@ -104,7 +105,7 @@ function validatePortable(input){
  const fail=()=>{throw Error('Invalid or inconsistent Academy progress.');};
  if(!exactKeys(input,['schema','progress','learning'])||input.schema!==1)fail();
  const q=input.progress,l=input.learning;
- if(!exactKeys(q,['version','completedLevels','historicalScores','attempts','legacyReview','certName','completedAt'])||q.version!==3||
+ if(!exactKeys(q,['version','completedLevels','historicalScores','attempts','legacyReview','certName','completedAt',...(q?.qaFixture===true?['qaFixture']:[])])||q.version!==3||
  !uniqueIds(q.completedLevels,validLevel)||!uniqueIds(q.legacyReview,validLevel)||q.legacyReview.some(id=>q.completedLevels.includes(id))||
  typeof q.certName!=='string'||q.certName.length>1024||!Array.isArray(q.attempts)||q.attempts.length>10000||
  !exactKeys(q.historicalScores,['latest','best']))fail();
@@ -121,7 +122,7 @@ function validatePortable(input){
  if(!exactKeys(l,['version','completed','practiced','lastTopic','recent'])||l.version!==1||!uniqueIds(l.completed,hasTopic)||!uniqueIds(l.practiced,hasTopic)||
  (l.lastTopic!==null&&!hasTopic(l.lastTopic))||!l.recent||typeof l.recent!=='object'||Array.isArray(l.recent))fail();
  for(const [id,ids] of Object.entries(l.recent))if(!validLevel(Number(id))||String(Number(id))!==id||!uniqueIds(ids,x=>QUESTION_POOLS[Number(id)].some(q=>q.id===x))||ids.length>4)fail();
- return {schema:1,progress:{version:3,completedLevels:[...normalized.completedLevels],historicalScores:normalized.historicalScores,attempts:normalized.attempts,legacyReview:normalized.legacyReview,certName:normalized.certName,completedAt:normalized.completedAt},learning:{version:1,...normalizeLearning(l)}};
+ return {schema:1,progress:{version:3,completedLevels:[...normalized.completedLevels],historicalScores:normalized.historicalScores,attempts:normalized.attempts,legacyReview:normalized.legacyReview,certName:normalized.certName,completedAt:normalized.completedAt,...(normalized.qaFixture?{qaFixture:true}:{})},learning:{version:1,...normalizeLearning(l)}};
 }
 function portableProgress(){
  if(!storageWritable||!learningWritable)throw Error('Unreadable stored progress must be recovered before export.');

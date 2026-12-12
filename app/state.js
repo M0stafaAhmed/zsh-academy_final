@@ -6,7 +6,7 @@ const STATE_KEY = 'zsh-academy-state-v3';
 const ASSESSMENT_EDITION = 'academy-pool-1';
 const STATE = {
   completedLevels: new Set(), quizScores: {}, bestPasses: {},
-  legacyReview: [], attempts: [], historicalScores: {latest:{},best:{}}, currentTopic: null, sidebarPinned: true,
+  legacyReview: [], qaFixture:false, attempts: [], historicalScores: {latest:{},best:{}}, currentTopic: null, sidebarPinned: true,
   sidebarVisible: true, certName: '', completedAt: null, storageNotice: ''
 };
 const validLevel = n => Number.isInteger(n) && LEVELS.some(l => l.id === n);
@@ -78,14 +78,14 @@ function reconcileScores(historical,attempts) {
 function normalizeProgress(input,sourceVersion) {
   if(sourceVersion!==3){
     const old=normalizeState(input,sourceVersion===1);
-    return {...old,attempts:[],historicalScores:{latest:old.quizScores,best:old.bestPasses}};
+    return {...old,qaFixture:old.certName==='Zsh Academy QA - Sample (TEST ONLY)',attempts:[],historicalScores:{latest:old.quizScores,best:old.bestPasses}};
   }
   if(!input||input.version!==3||!Array.isArray(input.attempts)||!input.historicalScores||typeof input.historicalScores!=='object')throw Error('Invalid version 3 record');
   const ids=new Set(),attempts=input.attempts.map(a=>{const v=validateAttempt(a);if(ids.has(v.id))throw Error('Duplicate assessment ID');ids.add(v.id);return v;});
   const historical=reconcileScores(input.historicalScores,[]);
   const scores=reconcileScores({latest:historical.latest,best:historical.best},attempts);
   const old=normalizeState({...input,version:2,quizScores:scores.latest,bestPasses:scores.best});
-  return {...old,attempts,historicalScores:{latest:historical.latest,best:historical.best}};
+  return {...old,qaFixture:input.qaFixture===true||old.certName==='Zsh Academy QA - Sample (TEST ONLY)',attempts,historicalScores:{latest:historical.latest,best:historical.best}};
 }
 let storageWritable = true;
 function announceStorage(message) {
@@ -97,7 +97,7 @@ function announceStorage(message) {
 }
 function progressRecord(){
   return {version:3,completedLevels:[...STATE.completedLevels],historicalScores:STATE.historicalScores,
-    attempts:STATE.attempts,legacyReview:STATE.legacyReview,certName:STATE.certName,completedAt:STATE.completedAt};
+    attempts:STATE.attempts,legacyReview:STATE.legacyReview,certName:STATE.certName,completedAt:STATE.completedAt,...(STATE.qaFixture?{qaFixture:true}:{})};
 }
 function saveState() {
   if (!storageWritable) return false;

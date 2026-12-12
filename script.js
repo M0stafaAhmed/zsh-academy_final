@@ -191,8 +191,7 @@ function showCertificate(route = true) {
   if (route && window.location.hash !== '#certificate') {navigateTo('#certificate');return;}
   STATE.currentTopic = null;
   setPageClass('show-certificate');
-  const pct = getTotalProgress();
-  if (pct === 100) document.body.classList.add('cert-unlocked');
+  if(window.innerWidth<=700)setSidebarOpen(false);
   updateSidebarProgress();
   renderCertificate();
   updateBreadcrumb({ title: 'Certificate', level: null });
@@ -492,80 +491,6 @@ function markLevelComplete(lvl) {
 }
 
 /* ── Certificate ─────────────────────────────────────── */
-function renderCertificate() {
-  const page = $('#page-certificate');
-  const pct = getTotalProgress();
-  const unlocked = pct === 100;
-  const name = STATE.certName || 'Your Name';
-  const today = STATE.completedAt ? new Date(STATE.completedAt).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }) : 'Historical completion — date not recorded';
-
-  let html = `
-    <div style="max-width:860px;margin:0 auto;padding:2rem 0">
-      <div class="section-label" style="margin-bottom:1.5rem">Course Certificate</div>`;
-
-  if (!unlocked) {
-    html += `
-      <div class="cert-locked-notice">
-        <div class="cert-locked-icon">🔒</div>
-        <div class="cert-locked-title">Certificate Locked</div>
-        <div class="cert-locked-msg">Complete all 7 mastery levels and pass their quizzes to unlock your certificate of completion.</div>
-        <div class="cert-locked-progress">${pct}% complete — ${7 - STATE.completedLevels.size} level${7 - STATE.completedLevels.size !== 1 ? 's' : ''} remaining</div>
-      </div>`;
-  } else {
-    // Name entry
-    html += `
-      <div class="cert-actions" style="margin-bottom:1.5rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <input id="cert-name-input" type="text" placeholder="Enter your name for the certificate"
-          value="${escHtml(STATE.certName)}"
-          style="background:#161b22;border:1px solid #30363d;border-radius:6px;padding:0.5rem 1rem;color:#e6edf3;font-size:0.9rem;flex:1;min-width:200px;font-family:inherit;outline:none"
-          oninput="updateCertName(this.value)" />
-        <button onclick="window.print()" class="btn-print">🖨 Print / Save PDF</button>
-      </div>`;
-  }
-
-  html += `
-      <div class="${unlocked ? 'certificate-wrap' : 'certificate-wrap'}" ${!unlocked ? 'style="display:none"' : ''}>
-        <div class="certificate">
-          <div class="cert-watermark">ZSH</div>
-          <div class="cert-corner tl"></div>
-          <div class="cert-corner tr"></div>
-          <div class="cert-corner bl"></div>
-          <div class="cert-corner br"></div>
-
-          <div class="cert-badge">🛡️</div>
-          <div class="cert-academy">Zsh Mastery Academy</div>
-          <div class="cert-title">Certificate of Completion</div>
-          <div class="cert-divider"></div>
-          <div class="cert-certifies">This certifies that</div>
-          <div class="cert-name" id="cert-display-name">${escHtml(name)}</div>
-          <div class="cert-desc">has completed the seven-level Zsh Mastery Academy learning path, covering shell fundamentals, scripting, and security-automation topics.</div>
-          <div class="cert-disclaimer">Independent learning record — not an accredited qualification or vendor-issued certification.</div>
-
-          <div class="cert-levels">
-            ${LEVELS.map(l => `<span class="cert-level-tag" style="color:${l.color};border-color:${l.color};background:${l.bg}">L${l.id} ${l.label}</span>`).join('')}
-          </div>
-
-          <div class="cert-footer">
-            <div>
-              <div class="cert-sig">// Zsh Academy</div>
-              <div style="font-size:0.68rem;color:var(--text-dim);margin-top:2px">Three branches · Seven levels</div>
-            </div>
-            <div class="cert-date">${today}</div>
-          </div>
-        </div>
-      </div>
-    </div>`;
-
-  page.innerHTML = html;
-}
-
-function updateCertName(val) {
-  STATE.certName = val;
-  saveState();
-  const disp = $('#cert-display-name');
-  if (disp) disp.textContent = val || 'Your Name';
-}
-
 /* ── Init ────────────────────────────────────────────── */
 function init() {
   let recoveryError=null;try{recoverRestore();}catch(e){recoveryError=e;}

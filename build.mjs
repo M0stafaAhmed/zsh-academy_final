@@ -2,9 +2,10 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'no
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import {build as bundleVendor} from 'esbuild';
 const root = dirname(fileURLToPath(import.meta.url));
 const read = p => readFileSync(resolve(root,p),'utf8');
-const order = ['content/curriculum.js','content/quizzes.js','app/state.js','app/highlight.js','content/learning.js','app/learning.js','app/backup.js','app/progress.js','app/appearance.js','script.js'];
+const order = ['content/curriculum.js','content/quizzes.js','app/state.js','app/highlight.js','content/learning.js','app/learning.js','app/backup.js','app/progress.js','app/certificate.js','app/appearance.js','script.js'];
 const source = read('index.html');
 const expected = order.map(p=>'<script src="'+p+'"></script>').join('\n');
 if (!source.includes(expected)) throw Error('Unexpected application script order');
@@ -21,4 +22,5 @@ for(const match of page.matchAll(/(?:src|href)="([^"]+)"/g)){
   const path=match[1]; if(path.startsWith('#') || /^(?:https?:|mailto:)/.test(path)) continue;
   readFileSync(resolve(out,path));
 }
-console.log('PASS deployment package: 5 public files; one ordered, syntax-checked application bundle; all local HTML assets present.');
+await bundleVendor({stdin:{contents:"export {PDFDocument} from 'pdf-lib'; export {default as QRCode} from 'qrcode';",resolveDir:root,sourcefile:'certificate-vendor-entry.js'},bundle:true,format:'esm',platform:'browser',minify:true,outfile:resolve(out,'certificate-vendor.js')});
+console.log('PASS deployment package: 6 public files; ordered syntax-checked application bundle and local lazy certificate vendor; all local HTML assets present.');
