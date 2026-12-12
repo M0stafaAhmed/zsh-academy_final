@@ -10,7 +10,7 @@ const evidence=[];
 const snapshot=page=>page.evaluate(()=>({learning:JSON.parse(localStorage.getItem('zsh-academy-learning-v1')),progress:JSON.parse(localStorage.getItem('zsh-academy-state-v3'))}));
 async function lesson(page,id){await page.goto(url+'/#topic/'+id);await page.locator('#finish-lesson').waitFor();await page.waitForFunction(id=>LEARNING.lastTopic===id,id);}
 async function finish(page){await page.locator('#finish-lesson').click();await page.locator('#lesson-status').getByText('Saved locally.',{exact:true}).waitFor();}
-async function quiz(page){await page.locator('.btn-start-quiz').click();await page.locator('.quiz-option').first().waitFor();}
+async function quiz(page){await page.locator('.btn-start-quiz').focus();await page.locator('.btn-start-quiz').press('Enter');await page.locator('.quiz-option').first().waitFor();}
 async function answer(page){for(let i=0;i<4;i++){await page.locator('.quiz-option').first().click();await page.locator('#btn-quiz-next').click();}}
 async function preview(page,bytes){await page.locator('#progress-import').click();await page.locator('#progress-file').setInputFiles({name:'empty-qa.zshacademy',mimeType:'application/octet-stream',buffer:bytes});await page.locator('#progress-submit').click();await page.getByText('Confirm replacement',{exact:true}).waitFor();}
 try{
@@ -26,22 +26,22 @@ try{
    await Promise.all([finish(a),finish(b)]);
    let saved=await snapshot(a);assert.deepEqual([...saved.learning.completed].sort(),['terminal-basics','variables']);
    await a.reload();await a.locator('#finish-lesson').waitFor();
-   assert.deepEqual((await a.evaluate(()=>LEARNING.completed)).sort(),['terminal-basics','variables']);
+   assert.deepEqual((await a.evaluate(()=>LEARNING.completed)).sort(),['terminal-basics','variables']);console.log(engine+' concurrent lessons PASS');
    await Promise.all([quiz(a),quiz(b)]);await Promise.all([answer(a),answer(b)]);
    await Promise.all([a.locator('.quiz-result-score').waitFor(),b.locator('.quiz-result-score').waitFor()]);
    saved=await snapshot(a);assert.equal(saved.progress.attempts.length,2);assert.equal(new Set(saved.progress.attempts.map(x=>x.id)).size,2);
-   await Promise.all([a.evaluate(()=>showQuizResults()),b.evaluate(()=>showQuizResults())]);assert.equal((await snapshot(a)).progress.attempts.length,2);
+   await Promise.all([a.evaluate(()=>showQuizResults()),b.evaluate(()=>showQuizResults())]);assert.equal((await snapshot(a)).progress.attempts.length,2);console.log(engine+' simultaneous submissions and duplicate prevention PASS');
    await Promise.all([a.evaluate(()=>closeQuiz()),b.evaluate(()=>closeQuiz())]);
    await a.goto(url+'/#progress');await a.locator('#progress-import').waitFor();await preview(a,empty);
    await lesson(b,'conditionals');await finish(b);
    await a.locator('#progress-submit').click();await a.locator('#progress-dialog-status').getByText('Progress changed after preview. Review the backup again.',{exact:true}).waitFor();
-   assert.equal((await snapshot(a)).learning.completed.length,3);await a.locator('#progress-cancel').click();
+   assert.equal((await snapshot(a)).learning.completed.length,3);await a.locator('#progress-cancel').click();console.log(engine+' stale import preview rejected PASS');
    await quiz(b);await preview(a,empty);
    await Promise.all([a.waitForNavigation(),a.locator('#progress-submit').click()]);await a.locator('#progress-import').waitFor();
    assert.equal((await snapshot(a)).learning.completed.length,0);
    // A pre-restore assessment must not write into the new profile.
    await answer(b);await b.getByText('Assessment not saved',{exact:true}).waitFor();
-   assert.equal((await snapshot(a)).progress.attempts.length,0);await b.locator('#quiz-modal').getByRole('button',{name:'Close',exact:true}).click();
+   assert.equal((await snapshot(a)).progress.attempts.length,0);console.log(engine+' stale assessment rejected PASS');await b.locator('#quiz-modal').getByRole('button',{name:'Close',exact:true}).click();
    await a.locator('#progress-rollback').click();await a.locator('#progress-submit').waitFor();
    await Promise.all([a.waitForNavigation(),a.locator('#progress-submit').click()]);await a.locator('#progress-import').waitFor();
    saved=await snapshot(a);assert.equal(saved.learning.completed.length,3);assert.equal(saved.progress.attempts.length,2);
