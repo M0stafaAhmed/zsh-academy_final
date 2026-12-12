@@ -10,6 +10,9 @@ for(const [w,h] of [[320,568],[390,844],[768,1024],[1366,720],[1920,1080]]){
  assert.equal(wide.points[0][0],-2);assert.equal(wide.points.at(-1)[0],w+2);
  assert.ok(mid.upper.every((p,i)=>p[1]<wide.upper[i][1]&&mid.lower[i][1]>wide.lower[i][1]));
  assert.ok(last.upper.every(p=>p[1]<=0)&&last.lower.every(p=>p[1]>=h));assert.equal(last.covered,true);assert.equal(signalFrame(origin,w,h,1).opacity,0);
+ assert.equal(first.fillOpacity,.85);assert.ok(Math.abs(last.fillOpacity-.70)<1e-9);assert.equal(signalFrame(origin,w,h,1).fillOpacity,0);
+ let previous=1;for(let i=0;i<=100;i++){const m=signalFrame(origin,w,h,i/100);assert.ok(m.fillOpacity>=0&&m.fillOpacity<=.85+1e-9&&m.fillOpacity<=previous+1e-9);previous=m.fillOpacity;}
+ assert.equal(mid.opacity,1);assert.equal(last.opacity,1);
 }
 assert.ok(signalPath().startsWith('M10 155 L68 155 L95 94'));
 assert.equal(resolveAcademyTheme('light'),'light');assert.equal(resolveAcademyTheme('invalid'),'dark');

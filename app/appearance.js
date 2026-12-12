@@ -12,7 +12,10 @@ function signalFrame(origin,w,h,t){
  const points=SIGNAL_POINTS.map(([x,y],i)=>[origin[i][0]+((x-10)/340*(w+4)-2-origin[i][0])*extend,origin[i][1]+(center+(y-110)/100*amplitude-origin[i][1])*extend]);
  const upper=points.map(([x,y])=>[x,y-2+(-3-y)*spread]);
  const lower=points.map(([x,y])=>[x,y+2+(h+3-y)*spread]);
- return {points,upper,lower,opacity:1-signalEase((t-.82)/.18),covered:t>=.82};
+ const opacity=1-signalEase((t-.82)/.18);
+ // Keep the accepted geometry and duration. Only the fill blends before handoff.
+ const fillOpacity=(.85-.15*signalEase((t-.55)/.27))*opacity;
+ return {points,upper,lower,opacity,fillOpacity,covered:t>=.82};
 }
 function signalOrigin(w,h){
  const svg=document.querySelector('.signal-diagram'),rect=svg?.getBoundingClientRect(),matrix=svg?.getScreenCTM?.();
@@ -67,7 +70,8 @@ function initAppearance(){
    const m=signalFrame(origin,w,h,t);
    fill.setAttribute('d',signalPath(m.upper)+' '+signalPath([...m.lower].reverse()).replace(/^M/,'L')+' Z');
    upper.setAttribute('d',signalPath(m.upper));lower.setAttribute('d',signalPath(m.lower));core.setAttribute('d',signalPath(m.points));core.style.opacity=String(1-signalEase((t-.25)/.25));
-   layer.style.opacity=String(m.opacity);
+   fill.style.fillOpacity=String(m.fillOpacity);
+   upper.style.opacity=String(m.opacity);lower.style.opacity=String(m.opacity);
    layer.dataset.stage=t<.30?'breakout':t<.82?'expanding':'settling';
    if(m.covered)commit();
   }

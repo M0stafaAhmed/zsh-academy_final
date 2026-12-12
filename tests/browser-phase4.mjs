@@ -28,18 +28,25 @@ try{
   assert.notEqual(await trace.evaluate(el=>getComputedStyle(el).strokeDashoffset),dash,'idle signal is static');
   for(const target of ['light','dark']){
    await page.evaluate(()=>{
-    window.__waveSamples=[];const tick=()=>{const svg=document.querySelector('.theme-wave');if(!svg)return;const upper=svg.querySelector('.wave-upper'),lower=svg.querySelector('.wave-lower'),core=svg.querySelector('.wave-core');const a=upper.getBBox(),b=lower.getBBox(),c=core.getBBox();window.__waveSamples.push({stage:svg.dataset.stage,theme:document.documentElement.dataset.theme,top:a.y,bottom:b.y+b.height,width:c.width,left:c.x,core:core.getAttribute('d'),opacity:Number(svg.style.opacity)});requestAnimationFrame(tick);};document.getElementById('theme-toggle').addEventListener('click',()=>requestAnimationFrame(tick),{once:true});
+    window.__waveSamples=[];const tick=()=>{const svg=document.querySelector('.theme-wave');if(!svg)return;const upper=svg.querySelector('.wave-upper'),lower=svg.querySelector('.wave-lower'),core=svg.querySelector('.wave-core');const a=upper.getBBox(),b=lower.getBBox(),c=core.getBBox();window.__waveSamples.push({stage:svg.dataset.stage,theme:document.documentElement.dataset.theme,top:a.y,bottom:b.y+b.height,width:c.width,left:c.x,core:core.getAttribute('d'),fillOpacity:Number(getComputedStyle(svg.querySelector('.wave-fill')).fillOpacity),edgeOpacity:Number(getComputedStyle(upper).opacity)});requestAnimationFrame(tick);};document.getElementById('theme-toggle').addEventListener('click',()=>requestAnimationFrame(tick),{once:true});
    });
    const origin=await page.locator('.signal-diagram .signal-line').evaluate(el=>{const p=el.getPointAtLength(0).matrixTransform(el.getScreenCTM());return [p.x,p.y]});
    await page.locator('#theme-toggle').click();
    await page.locator('.theme-wave[data-stage="breakout"]').waitFor({state:'visible'});await capture(preference+'-'+target+'-breakout');
    await page.locator('.theme-wave[data-stage="expanding"]').waitFor({state:'visible'});await page.waitForTimeout(180);await capture(preference+'-'+target+'-expand');
+   await page.locator('.theme-wave[data-stage="settling"]').waitFor({state:'visible'});await capture(preference+'-'+target+'-handoff');
    await idle();const samples=await page.evaluate(()=>window.__waveSamples);
    const first=samples[0],mid=samples.filter(x=>x.stage==='expanding'),handoff=samples.find(x=>x.theme===target);
    assert.ok(first&&first.stage==='breakout'&&Math.abs(first.left-origin[0])<35,'wave did not originate at the instrument '+JSON.stringify({first,origin}));
    assert.ok(mid.length>=5&&mid.some(x=>x.width>=1365),'wave did not break across the screen');
    assert.ok(mid.at(-1).top<mid[0].top&&mid.at(-1).bottom>mid[0].bottom,'wave must expand both vertically');
    assert.ok(handoff&&handoff.top<=0&&handoff.bottom>=720,'theme changed before full coverage');
+   assert.ok(samples.every(x=>x.fillOpacity>=0&&x.fillOpacity<=.851),'fill must never become opaque');
+   assert.ok(first.fillOpacity>=.84&&mid.some(x=>x.fillOpacity<.80),'fill must progressively blend during expansion');
+   assert.ok(handoff.fillOpacity<=.701&&handoff.fillOpacity>.35,'handoff must leave at least 30% of destination interface visible');
+   assert.ok(mid.every(x=>x.edgeOpacity>=.999),'expanding signal edges must stay crisp');
+   assert.ok(samples.every((x,i)=>!i||x.fillOpacity<=samples[i-1].fillOpacity+.001),'opacity must not jump upward');
+   console.log('PASS real Chromium: '+preference+' '+target+' translucent handoff fill='+handoff.fillOpacity+' maxFill='+Math.max(...samples.map(x=>x.fillOpacity))+' frames='+samples.length);
    assert.equal(await page.locator('html').getAttribute('data-theme'),target);
    await capture(preference+'-'+target+'-after');
    console.log('PASS real Chromium: '+preference+' '+target+' animated instrument, anchored breakout, bilateral expansion, covered handoff; frames '+samples.length);
