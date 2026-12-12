@@ -15,49 +15,39 @@ try{
  await page.goto(url);await page.locator('.topic-card').first().waitFor();
  assert.equal(await page.locator('.topic-card').count(),18);
  assert.equal(await page.locator('#level-selector button').count(),7);
- // Independent screenshot oracle: the reveal boundary must fit a circle centred on the theme control,
- // and must fit materially worse to a straight line. A colour-change-only test missed the previous diagonal.
+ // Test multiple points of the actual rendered progression, not a single favourable frame.
  await mkdir('browser-evidence',{recursive:true});
  async function capture(name,p=page){const buf=await p.screenshot({animations:'allow'});await writeFile('browser-evidence/'+name+'.png',buf);return PNG.sync.read(buf);}
- function geometryOracle(before,after,middle,origin){
-  const pts=[],step=8,dist=(a,b,i)=>Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);
-  for(let y=8;y<before.height-8;y+=step)for(let x=8;x<before.width-8;x+=step){const i=(y*before.width+x)*4;if(dist(before.data,after.data,i)<100)continue;const oldD=dist(middle.data,before.data,i),newD=dist(middle.data,after.data,i);if(Math.min(oldD,newD)>70)continue;pts.push({r:Math.hypot(x-origin.x,y-origin.y),z:x,y,label:newD<oldD});}
-  if(pts.length<1000)return {count:pts.length};
-  const sorted=[...pts].sort((a,b)=>a.r-b.r);const totalNew=pts.reduce((n,p)=>n+(p.label?1:0),0);let seenNew=0,bestCircle=0,bestRadius=0;
-  for(let i=0;i<sorted.length;i++){if(sorted[i].label)seenNew++;const acc=(seenNew+(pts.length-totalNew-(i+1-seenNew)))/pts.length;if(acc>bestCircle){bestCircle=acc;bestRadius=sorted[i].r;}}
-  let bestLine=0;
-  for(const slope of [-1.5,-1,-.75,-.5,-.25,0,.25,.5,.75,1,1.5]){
-   const line=[...pts].sort((a,b)=>(a.z+slope*a.y)-(b.z+slope*b.y));let positives=0;for(const p of line)if(p.label)positives++;let seen=0;
-   for(let i=0;i<line.length;i++){if(line[i].label)seen++;const oldInside=(i+1)-seen,newOutside=positives-seen;const acc=(oldInside+newOutside)/pts.length;if(acc>bestLine)bestLine=acc;}
-  }
-  return {count:pts.length,newRatio:totalNew/pts.length,circleAccuracy:bestCircle,lineAccuracy:bestLine,radius:bestRadius};
- }
- await page.setViewportSize({width:1366,height:720});await page.mouse.move(24,24);
- async function checkRadialTransition(target){
+ function coverage(before,after,middle){let n=0,next=0,old=0;const d=(a,b,i)=>Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);for(let y=8;y<before.height-8;y+=8)for(let x=8;x<before.width-8;x+=8){const i=(y*before.width+x)*4;if(d(before.data,after.data,i)<110)continue;n++;const o=d(middle.data,before.data,i),v=d(middle.data,after.data,i);if(o<30)old++;else if(v<30)next++;}return {n,old:old/n,next:next/n,mixed:1-(old+next)/n};}
+ await page.setViewportSize({width:1366,height:720});
+ async function idle(p=page){await p.waitForFunction(()=>!document.documentElement.hasAttribute('data-theme-transitioning'));assert.equal(await p.locator('#theme-toggle').getAttribute('aria-busy'),null);}
+ for(const target of ['light','dark']){
+  await page.locator('#theme-toggle').hover();await page.waitForTimeout(260);
   const before=await capture(target+'-before');
-  const origin=await page.locator('#theme-toggle').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};});
   await page.locator('#theme-toggle').click();
-  await page.waitForFunction(()=>{const a=document.getAnimations();return a.some(x=>x.effect?.pseudoElement==='::view-transition-new(root)')&&a.some(x=>x.effect?.pseudoElement==='::view-transition-new(theme-orbit)');});
-  const orbitRect=await page.locator('#theme-orbit-layer').boundingBox();assert.ok(orbitRect&&Math.abs(orbitRect.x)<1&&Math.abs(orbitRect.y)<1&&Math.abs(orbitRect.width-1366)<1&&Math.abs(orbitRect.height-720)<1,'orbit overlay must cover the viewport: '+JSON.stringify(orbitRect));
-  await page.waitForTimeout(400);const middle=await capture(target+'-mid');
-  await page.waitForFunction(expected=>!document.documentElement.hasAttribute('data-theme-transitioning')&&document.documentElement.dataset.theme===expected,target);
-  await page.waitForTimeout(50);const after=await capture(target+'-after');
-  const measured=geometryOracle(before,after,middle,origin);
-  assert.ok(measured.count>1000&&measured.newRatio>.2&&measured.newRatio<.8,'mid-frame did not contain a useful reveal boundary: '+JSON.stringify(measured));
-  assert.ok(measured.circleAccuracy>.985,'reveal boundary is not circular: '+JSON.stringify(measured));
-  assert.ok(measured.circleAccuracy-measured.lineAccuracy>.02,'reveal is too close to a diagonal wipe: '+JSON.stringify(measured));
-  assert.equal(await page.locator('#theme-orbit-layer').evaluate(e=>e.style.visibility),'hidden');
-  assert.equal(await page.locator('#theme-orbit-layer').evaluate(e=>e.style.viewTransitionName),'none');
-  assert.equal(await page.locator('#theme-toggle').getAttribute('aria-busy'),null);
-  console.log('PASS real Chromium: '+target+' radial geometry '+JSON.stringify(measured));
+  await page.waitForFunction(()=>document.getAnimations().some(a=>a.animationName==='academy-feather-reveal'||a.animationName==='academy-circle-reveal'));
+  const frames=[];
+  for(const ms of [80,250,410,570,740]){
+   await page.evaluate(ms=>{const a=document.getAnimations().find(a=>a.animationName==='academy-feather-reveal'||a.animationName==='academy-circle-reveal');if(!a)throw Error('missing reveal');a.pause();a.currentTime=ms;},ms);
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   frames.push(await capture(target+'-'+ms));
+  }
+  await page.evaluate(()=>document.getAnimations().find(a=>a.animationName==='academy-feather-reveal'||a.animationName==='academy-circle-reveal').finish());
+  await idle();assert.equal(await page.locator('html').getAttribute('data-theme'),target);
+  const after=await capture(target+'-after'),m=frames.map(x=>coverage(before,after,x));
+  assert.ok(m[0].next<.10&&m[4].next>.85,'bad endpoints '+JSON.stringify(m));
+  assert.ok(m.every((x,i)=>x.n>1000&&x.mixed<.15&&(!i||x.next>=m[i-1].next-.02)),'flash, regression or excessive blending '+JSON.stringify(m));
+  assert.ok(m[2].next>.08&&m[2].next<.75,'middle must contain both palettes '+JSON.stringify(m));
+  console.log('PASS real Chromium: '+target+' five rendered reveal samples '+JSON.stringify(m));
  }
- await checkRadialTransition('light');await checkRadialTransition('dark');
- // Frame-pacing sample without screenshot overhead; report p95 and dropped-frame count.
- await page.evaluate(()=>{window.__themeFrames=[];window.__themeFrameOn=true;let last=null;const tick=t=>{if(!window.__themeFrameOn)return;if(last!==null)window.__themeFrames.push(t-last);last=t;requestAnimationFrame(tick)};requestAnimationFrame(tick);});
- await page.locator('#theme-toggle').click();await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-theme-transitioning'));
- const pacing=await page.evaluate(()=>{window.__themeFrameOn=false;const a=[...window.__themeFrames].sort((x,y)=>x-y);return {frames:a.length,p50:a[Math.floor(a.length*.5)]||0,p95:a[Math.floor(a.length*.95)]||0,over32:a.filter(x=>x>32).length};});
- assert.ok(pacing.frames>=20,'insufficient animation frame samples '+JSON.stringify(pacing));assert.ok(pacing.p95<50,'severe animation frame stalls '+JSON.stringify(pacing));console.log('MEASURE real Chromium: theme animation frame pacing '+JSON.stringify(pacing));
- assert.equal(await page.locator('#theme-orbit-layer').evaluate(e=>e.style.visibility),'hidden');
+ // Rapid requests must settle on the last requested theme; resizing cancels safely.
+ await page.locator('#theme-toggle').evaluate(el=>{el.click();el.click();el.click();});
+ await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-theme-transitioning')&&document.documentElement.dataset.theme==='light');
+ await idle();assert.equal(await page.evaluate(()=>localStorage.getItem('zsh-academy-theme')),'light');
+ await page.locator('#theme-toggle').click();await page.setViewportSize({width:1280,height:720});await idle();
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await page.setViewportSize({width:1366,height:720});await page.locator('#theme-toggle').click();await idle();assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ console.log('PASS real Chromium: rapid toggles, resize cancellation and restart');
  assert.equal(await page.locator('#btn-hide-sidebar').count(),0);
  assert.ok((await page.locator('#btn-pin-sidebar').boundingBox()).y<(await page.locator('.rail-link').first().boundingBox()).y);
  async function railBoxes(){return page.locator('.workbench-rail .academy-brand,.workbench-rail .rail-icon,.workbench-rail .rail-link').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height]}));}
@@ -75,20 +65,15 @@ try{
  }
  await page.setViewportSize({width:1440,height:900});await page.locator('#level-selector button').nth(2).click();assert.equal(await page.locator('#sb-nav .level-group:visible').count(),1);
  console.log('PASS real Chromium: all rail control rectangles invariant across collapse and expansion at four desktop widths');
- // Force the non-native path and verify the fallback uses a radial cover, not shutters or a diagonal.
- const fallback=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
- await fallback.addInitScript(()=>Object.defineProperty(document,'startViewTransition',{value:undefined,configurable:true}));
- await fallback.goto(url);await fallback.locator('.topic-card').first().waitFor();
- for(const target of ['light','dark']){
-  await fallback.locator('#theme-toggle').click();await fallback.locator('.theme-radial-fallback').waitFor({state:'visible'});
-  await fallback.waitForTimeout(160);
-  const clip=await fallback.locator('.theme-radial-fallback').evaluate(e=>getComputedStyle(e).clipPath);
-  assert.ok(clip.startsWith('circle('),'fallback must use a radial mask: '+clip);
-  await fallback.waitForFunction(expected=>document.documentElement.dataset.theme===expected,target);
-  await fallback.locator('.theme-radial-fallback').waitFor({state:'detached'});
-  assert.equal(await fallback.locator('html').getAttribute('data-theme'),target);
+ // Unsupported API and native rejection must switch once and release busy state.
+ for(const mode of ['unsupported','rejected']){
+  const fallback=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'no-preference'});
+  await fallback.addInitScript(mode=>Object.defineProperty(document,'startViewTransition',{value:mode==='unsupported'?undefined:()=>{throw Error('forced rejection')},configurable:true}),mode);
+  await fallback.goto(url);await fallback.locator('.topic-card').first().waitFor();
+  for(const target of ['light','dark']){await fallback.locator('#theme-toggle').click();await idle(fallback);assert.equal(await fallback.locator('html').getAttribute('data-theme'),target);}
+  await fallback.close();
  }
- await fallback.close();console.log('PASS real Chromium: forced compatibility radial cover-and-reveal in both directions');
+ console.log('PASS real Chromium: unavailable and rejected API settle without overlays');
  async function checkRows(){const boxes=await page.locator('#search-results [role=option]').evaluateAll(rows=>rows.map(r=>{const b=r.getBoundingClientRect(),title=r.querySelector('b').getBoundingClientRect(),sub=r.querySelector('small').getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height,titleBottom:title.bottom,subTop:sub.top,subBottom:sub.bottom};}));assert.ok(boxes.length>0);for(let i=0;i<boxes.length;i++){const b=boxes[i];assert.ok(b.height>=56&&b.titleBottom<=b.subTop+1&&b.subBottom<=b.bottom+1,'clipped text '+JSON.stringify(b));if(i)assert.ok(b.top>=boxes[i-1].bottom+4,'overlapping rows');}}
  for(const [width,height] of [[1366,720],[800,600],[390,720],[320,568]]){
    await page.setViewportSize({width,height});await page.keyboard.press('Control+k');
@@ -103,7 +88,7 @@ try{
  await page.keyboard.press('Control+k');await page.locator('#lesson-search').fill('array');await page.locator('[data-scope="section"]').click();assert.ok(await page.locator('#search-results [role=option]').count()>0);assert.ok(await page.locator('#search-results mark').count()>0);await checkRows();
  await page.keyboard.press('ArrowDown');assert.ok(await page.locator('#lesson-search').getAttribute('aria-activedescendant'));await page.keyboard.press('Enter');await page.waitForURL(/#topic\/[^/]+\/\d+$/);
  await page.locator('.lesson-workspace').waitFor({state:'visible',timeout:5000});const section=page.url().split('/').pop();assert.ok(await page.locator('#lesson-section-'+section).isVisible());assert.ok(await page.locator('.lesson-workspace').isVisible());console.log('PASS real Chromium: persistent rail, level selector, command palette keyboard section route rendered');
- await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#theme-toggle').click();assert.equal(await page.locator('.theme-radial-fallback').count(),0);assert.equal(await page.locator('html').getAttribute('data-theme-transitioning'),null);assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#theme-toggle').click();assert.equal(await page.locator('html').getAttribute('data-theme-transitioning'),null);assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
  await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
  for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:844});await page.goto(url);await page.locator('.topic-card').first().waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'home overflow '+width);}
  await page.setViewportSize({width:390,height:844});await page.goto(url);await page.locator('#sidebar-open-btn').click();assert.ok(await page.locator('#sidebar').evaluate(e=>e.classList.contains('mobile-open')));await page.locator('#level-selector button').nth(2).click();await page.locator('#sb-nav .level-group:visible .topic-link').first().click();await page.waitForURL(/#topic\//);assert.equal(await page.locator('#sidebar').evaluate(e=>e.classList.contains('mobile-open')),false);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);

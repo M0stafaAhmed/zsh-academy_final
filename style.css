@@ -1355,24 +1355,22 @@ html{font-size:15px;scroll-padding-top:90px}body{background:var(--bg);color:var(
 @media(max-width:900px){:root{--sidebar-w:282px}.workbench-panel{padding-inline:11px}}
 @media(max-width:700px){:root{--sidebar-w:min(318px,92vw)}#sidebar.collapsed{width:64px!important;min-width:64px!important}#sidebar.collapsed .workbench-panel{display:none}.workbench-panel{padding-top:18px}.workbench-rail{padding-top:13px}}
 
-/* Orbital theme transition: circular snapshot reveal, with a separate signal-orbit layer. */
-:root[data-theme-transitioning] #app,:root[data-theme-transitioning] #app *{transition:none!important}
+/* One native snapshot reveal. No independent overlay, timers for visual handoff,
+   competing Web Animations, or mixed full-page palette. */
+@property --academy-reveal-radius{syntax:"<length>";inherits:false;initial-value:0px}
+:root[data-theme-transitioning],:root[data-theme-transitioning] *,:root[data-theme-transitioning] *::before,:root[data-theme-transitioning] *::after{transition:none!important}
+:root[data-theme-transitioning] .theme-control::before{opacity:0!important;transform:scale(.05)!important}
 :root[data-theme-transitioning]::view-transition{pointer-events:none}
-:root[data-theme-transitioning]::view-transition-group(root){animation:none;z-index:0}
-:root[data-theme-transitioning]::view-transition-image-pair(root){isolation:auto}
-:root[data-theme-transitioning]::view-transition-old(root),:root[data-theme-transitioning]::view-transition-new(root){animation:none;mix-blend-mode:normal;display:block}
+:root[data-theme-transitioning]::view-transition-group(root){animation:none}
+:root[data-theme-transitioning]::view-transition-image-pair(root){isolation:isolate}
+:root[data-theme-transitioning]::view-transition-old(root),:root[data-theme-transitioning]::view-transition-new(root){animation:none;mix-blend-mode:normal;opacity:1}
 :root[data-theme-transitioning]::view-transition-old(root){z-index:1}
-:root[data-theme-transitioning]::view-transition-new(root){z-index:2}
-:root[data-theme-transitioning]::view-transition-group(theme-orbit){animation:none;z-index:3}
-:root[data-theme-transitioning]::view-transition-image-pair(theme-orbit){isolation:auto}
-:root[data-theme-transitioning]::view-transition-old(theme-orbit){display:none}
-:root[data-theme-transitioning]::view-transition-new(theme-orbit){animation:none;mix-blend-mode:normal;display:block;transform-origin:var(--theme-origin-x) var(--theme-origin-y)}
-.theme-orbit-layer{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;visibility:hidden;view-transition-name:none;z-index:-1}
-.theme-control[data-reveal-suppressed]::before{opacity:0!important;transform:scale(.05)!important}
-.theme-radial-fallback{position:fixed;inset:0;z-index:10000;pointer-events:none;will-change:clip-path}
-.theme-radial-fallback[data-target=dark]{background:#0c1518}
-.theme-radial-fallback[data-target=light]{background:#f4f5ef}
-@media(prefers-reduced-motion:reduce){.theme-radial-fallback{display:none!important}}
+:root[data-theme-transitioning]::view-transition-new(root){z-index:2;animation:academy-circle-reveal var(--theme-duration,820ms) cubic-bezier(.42,0,.58,1) both}
+@keyframes academy-circle-reveal{from{clip-path:circle(0px at var(--theme-origin-x) var(--theme-origin-y))}to{clip-path:circle(var(--theme-radius) at var(--theme-origin-x) var(--theme-origin-y))}}
+@supports (mask-image:radial-gradient(circle,#000,transparent)){
+ :root[data-theme-transitioning]::view-transition-new(root){animation-name:academy-feather-reveal;mask-image:radial-gradient(circle at var(--theme-origin-x) var(--theme-origin-y),#000 max(0px,calc(var(--academy-reveal-radius) - 16px)),transparent var(--academy-reveal-radius));mask-repeat:no-repeat;mask-size:100% 100%}
+ @keyframes academy-feather-reveal{from{--academy-reveal-radius:0px}to{--academy-reveal-radius:var(--theme-radius)}}
+}
 /* Command palette */
 #search-dialog{width:min(680px,calc(100% - 24px));max-height:min(760px,87dvh);margin:6vh auto auto;padding:22px;overflow:hidden;border-radius:22px;box-shadow:0 25px 95px #0006}
 #search-dialog[open]{display:flex;flex-direction:column;gap:13px;animation:palette-enter .18s ease-out}

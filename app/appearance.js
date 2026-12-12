@@ -1,13 +1,8 @@
 'use strict';
 const THEME_KEY='zsh-academy-theme';
-const THEME_DURATION=900;
-const THEME_WATCHDOG=2600;
-function themeRadius(x,y,w,h){return Math.ceil(Math.hypot(Math.max(x,w-x),Math.max(y,h-y)))+8;}
-function themeOrbitMarkup(x,y,target){
- const color=target==='dark'?'#72e0b7':'#096b51',soft=target==='dark'?'#d2fff0':'#a9d2bf';
- const points=Array.from({length:8},(_,i)=>{const a=i*Math.PI/4,r=i%2?48:58,px=Number((x+Math.cos(a)*r).toFixed(2)),py=Number((y+Math.sin(a)*r).toFixed(2)),size=i%2?2.4:3.2;return '<circle cx="'+px+'" cy="'+py+'" r="'+size+'" fill="'+soft+'" opacity=".9"/>';}).join('');
- return '<circle cx="'+x+'" cy="'+y+'" r="23" fill="none" stroke="'+color+'" stroke-width="1.6" opacity=".9"/><circle cx="'+x+'" cy="'+y+'" r="41" fill="none" stroke="'+color+'" stroke-width="1.1" stroke-dasharray="2.5 7" opacity=".62"/><circle cx="'+x+'" cy="'+y+'" r="62" fill="none" stroke="'+soft+'" stroke-width="1" stroke-dasharray="1 10" opacity=".42"/><path d="M'+(x-34)+' '+y+'H'+(x-26)+' M'+(x+26)+' '+y+'H'+(x+34)+' M'+x+' '+(y-34)+'V'+(y-26)+' M'+x+' '+(y+26)+'V'+(y+34)+'" fill="none" stroke="'+color+'" stroke-width="1.4" opacity=".55"/>'+points;
-}
+const THEME_DURATION=820;
+const THEME_WATCHDOG=3000;
+function themeRadius(x,y,w,h){return Math.ceil(Math.hypot(Math.max(x,w-x),Math.max(y,h-y)))+24;}
 function resolveAcademyTheme(value){return value==='light'?'light':'dark';}
 function lessonMatches(topic,query){const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);const text=[topic.title,topic.description,...topic.tags,...topic.sections.map(s=>s.heading)].join(' ').toLowerCase();return terms.every(t=>text.includes(t));}
 function paletteItems(topics){
@@ -26,74 +21,44 @@ function highlightPaletteText(value,query){
 }
 function initAppearance(){
  const root=document.documentElement,toggle=document.getElementById('theme-toggle'),label=document.getElementById('theme-label');
- const motion=window.matchMedia('(prefers-reduced-motion: reduce)'),reduced=()=>motion.matches;
- const orbit=document.createElementNS('http://www.w3.org/2000/svg','svg');
- orbit.id='theme-orbit-layer';orbit.classList.add('theme-orbit-layer');orbit.setAttribute('aria-hidden','true');orbit.setAttribute('focusable','false');orbit.setAttribute('preserveAspectRatio','none');orbit.style.viewTransitionName='none';orbit.style.visibility='hidden';document.body.appendChild(orbit);
- let active=null,activeTarget=null,queued=null;
+ const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let active=null,queued=null;
  function apply(target,persist=true){target=resolveAcademyTheme(target);root.dataset.theme=target;label.textContent=target==='dark'?'Light':'Dark';toggle.setAttribute('aria-label','Switch to '+label.textContent.toLowerCase()+' theme');const meta=document.getElementById('theme-meta');if(meta)meta.content=target==='dark'?'#0d1719':'#f4f5ef';if(persist)try{localStorage.setItem(THEME_KEY,target)}catch(e){}}
  apply(root.dataset.theme,false);
  function choose(target,persist=true){
   target=resolveAcademyTheme(target);
   if(active){queued={target,persist};return;}
   if(target===root.dataset.theme)return;
-  if(reduced()||document.hidden){apply(target,persist);return;}
-  const previous=root.dataset.theme,box=toggle.getBoundingClientRect(),x=Number((box.left+box.width/2).toFixed(2)),y=Number((box.top+box.height/2).toFixed(2));
-  const radius=themeRadius(x,y,window.innerWidth,window.innerHeight),initial=Math.max(18,Math.ceil(Math.hypot(box.width,box.height)/2));
-  const small='circle('+initial+'px at '+x+'px '+y+'px)',large='circle('+radius+'px at '+x+'px '+y+'px)',easing='cubic-bezier(.42,0,.58,1)';
-  let done=false,view=null,reveal=null,ornament=null,fallbackLayer=null,timer=0,nativeFinished=false;
-  activeTarget=target;toggle.setAttribute('aria-busy','true');toggle.setAttribute('data-reveal-suppressed','');
-  root.dataset.themeTransitioning='';root.dataset.themeTarget=target;
-  root.style.setProperty('--theme-origin-x',x+'px');root.style.setProperty('--theme-origin-y',y+'px');
-  function finish(){
-   if(done)return;done=true;clearTimeout(timer);
-   if(view&&!nativeFinished){try{view.skipTransition()}catch(e){}}
-   if(reveal&&reveal.playState!=='finished')try{reveal.cancel()}catch(e){}
-   if(ornament&&ornament.playState!=='finished')try{ornament.cancel()}catch(e){}
-   fallbackLayer?.remove();orbit.style.viewTransitionName='none';orbit.style.visibility='hidden';orbit.innerHTML='';
-   delete root.dataset.themeTransitioning;delete root.dataset.themeTarget;
-   root.style.removeProperty('--theme-origin-x');root.style.removeProperty('--theme-origin-y');
-   apply(target,persist);toggle.removeAttribute('aria-busy');
-   if(!toggle.matches(':hover')&&!toggle.matches(':focus-visible'))toggle.removeAttribute('data-reveal-suppressed');
-   active=null;activeTarget=null;const next=queued;queued=null;if(next&&next.target!==root.dataset.theme)choose(next.target,next.persist);
+  // No fake colored overlay: if native snapshots are unavailable, switch directly.
+  if(motion.matches||document.hidden||typeof document.startViewTransition!=='function'){apply(target,persist);return;}
+  const rect=toggle.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+  const job={target,persist,done:false,view:null,timer:0,finish:null};active=job;
+  root.style.setProperty('--theme-origin-x',x+'px');root.style.setProperty('--theme-origin-y',y+'px');root.style.setProperty('--theme-radius',themeRadius(x,y,innerWidth,innerHeight)+'px');
+  root.style.setProperty('--theme-duration',THEME_DURATION+'ms');
+  root.dataset.themeTransitioning='';toggle.setAttribute('aria-busy','true');
+  const live=()=>active===job&&!job.done;
+  function finish(interrupted=false){
+   if(!live())return;job.done=true;clearTimeout(job.timer);
+   if(interrupted)try{job.view?.skipTransition()}catch(e){}
+   // Apply while descendant transitions are still disabled; flush before removing the guard.
+   apply(job.target,job.persist);void getComputedStyle(root).color;
+   delete root.dataset.themeTransitioning;toggle.removeAttribute('aria-busy');
+   for(const prop of ['--theme-origin-x','--theme-origin-y','--theme-radius','--theme-duration'])root.style.removeProperty(prop);
+   active=null;const next=queued;queued=null;if(next&&next.target!==root.dataset.theme)choose(next.target,next.persist);
   }
-  active=finish;timer=setTimeout(finish,THEME_WATCHDOG);
-  async function fallback(){
-   if(done)return;
-   try{if(view&&!nativeFinished){view.skipTransition();await view.updateCallbackDone;}}catch(e){}
-   if(done)return;
-   apply(previous,false);orbit.style.viewTransitionName='none';orbit.style.visibility='hidden';orbit.innerHTML='';
-   fallbackLayer=document.createElement('div');fallbackLayer.className='theme-radial-fallback';fallbackLayer.dataset.target=target;
-   fallbackLayer.style.setProperty('--theme-origin-x',x+'px');fallbackLayer.style.setProperty('--theme-origin-y',y+'px');document.body.appendChild(fallbackLayer);
-   if(typeof fallbackLayer.animate!=='function'){finish();return;}
-   try{
-    const cover=fallbackLayer.animate([{clipPath:small},{clipPath:large}],{duration:THEME_DURATION/2,easing,fill:'forwards'});
-    await cover.finished;if(done)return;apply(target,false);
-    const revealNew=fallbackLayer.animate([{clipPath:large},{clipPath:small}],{duration:THEME_DURATION/2,easing,fill:'forwards'});
-    await revealNew.finished;
-   }catch(e){}finally{if(!done)finish();}
-  }
-  async function runNative(){
-   if(typeof document.startViewTransition!=='function'||!window.CSS?.supports('selector(::view-transition-new(root))'))throw new Error('Native view transitions unavailable');
-   view=document.startViewTransition(()=>{
-    apply(target,false);orbit.setAttribute('viewBox','0 0 '+window.innerWidth+' '+window.innerHeight);orbit.setAttribute('width',String(window.innerWidth));orbit.setAttribute('height',String(window.innerHeight));
-    orbit.innerHTML=themeOrbitMarkup(x,y,target);orbit.style.visibility='visible';orbit.style.viewTransitionName='theme-orbit';
-   });
-   await view.ready;if(done)return;
-   reveal=root.animate({clipPath:[small,large]},{duration:THEME_DURATION,easing,fill:'both',pseudoElement:'::view-transition-new(root)'});
-   ornament=root.animate({opacity:[.92,0],transform:['rotate(-8deg) scale(.88)','rotate(12deg) scale(1.2)']},{duration:THEME_DURATION,easing,fill:'both',pseudoElement:'::view-transition-new(theme-orbit)'});
-   await Promise.all([reveal.finished,ornament.finished,view.finished]);nativeFinished=true;if(!done)finish();
-  }
-  void runNative().catch(async error=>{
-   if(done)return;
-   try{if(view){view.skipTransition();await view.updateCallbackDone;}}catch(e){}
-   if(done)return;apply(previous,false);await fallback();
-  });
+  job.finish=finish;job.timer=setTimeout(()=>finish(true),THEME_WATCHDOG);
+  try{
+   job.view=document.startViewTransition(()=>{if(live()){apply(job.target,false);void getComputedStyle(root).color;}});
+   // The sole visual animation is defined in CSS before the snapshots exist.
+   // A rejected ready promise must never restart an old request or flash back to its source palette.
+   job.view.ready.catch(()=>finish(true));
+   job.view.finished.then(()=>finish(),()=>finish(true));
+  }catch(e){finish(true);}
  }
- toggle.addEventListener('click',()=>{const desired=queued?.target??activeTarget??root.dataset.theme;choose(desired==='dark'?'light':'dark');});
- toggle.addEventListener('pointerleave',()=>{if(!active)toggle.removeAttribute('data-reveal-suppressed')});
- toggle.addEventListener('blur',()=>{if(!active)toggle.removeAttribute('data-reveal-suppressed')});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)active?.();});
- motion.addEventListener?.('change',()=>{if(reduced())active?.();});
+ toggle.addEventListener('click',()=>{const desired=queued?.target??active?.target??root.dataset.theme;choose(desired==='dark'?'light':'dark');});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)active?.finish(true);});
+ motion.addEventListener?.('change',()=>{if(motion.matches)active?.finish(true);});
+ window.addEventListener('resize',()=>active?.finish(true));
  window.addEventListener('storage',e=>{if(e.key===THEME_KEY)choose(e.newValue,false);});
  const dialog=document.getElementById('search-dialog'),input=document.getElementById('lesson-search'),results=document.getElementById('search-results'),trigger=document.getElementById('search-trigger'),count=document.getElementById('search-count');
  const items=paletteItems(TOPICS);let scope='all',matches=[],selected=0,returnFocus=null;
