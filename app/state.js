@@ -132,7 +132,9 @@ function getAssessmentSummary(){
   return {attemptCount:STATE.attempts.length,passedAttempts:STATE.attempts.filter(a=>a.passed).length,
     answeredQuestionCount:new Set(STATE.attempts.flatMap(a=>a.answers.map(r=>r.questionId))).size,
     levels:LEVELS.map(l=>({id:l.id,latest:scores.latest[l.id]??null,best:scores.best[l.id]??null,
-      evidenceBest:scores.verifiedBest[l.id]??null,historical:STATE.historicalScores.latest[l.id]??null,
+      evidenceBest:scores.verifiedBest[l.id]??null,
+      bestObserved:[STATE.historicalScores.latest[l.id],STATE.historicalScores.best[l.id],...STATE.attempts.filter(a=>a.level===l.id)].filter(Boolean).reduce((best,a)=>!best||a.score/a.total>best.score/best.total?{score:a.score,total:a.total,passed:a.passed}:best,null),
+      historical:STATE.historicalScores.latest[l.id]??null,
       attempts:STATE.attempts.filter(a=>a.level===l.id).length,complete:STATE.completedLevels.has(l.id)}))};
 }
 function completeLevel(level) {

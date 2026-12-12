@@ -24,3 +24,5 @@ assert.equal(map.get('zsh-academy-state-v2'),old);assert.equal(map.get('zsh-acad
 const broken=new Map([['zsh-academy-state-v3','bad'],['zsh-academy-state-v2',old]]);const b=run({getItem:k=>broken.get(k)??null,setItem:(k,v)=>broken.set(k,v)});b.loadState();assert.equal(b.saveState(),false);assert.equal(broken.get('zsh-academy-state-v3'),'bad');
 const denied=run({getItem:()=>null,setItem:()=>{throw Error('quota')}});denied.loadState();denied.recordAssessment(good);assert.ok(denied.STATE.storageNotice);assert.equal(denied.STATE.attempts.length,1);
 assert.ok(stored);console.log('PASS phase 4A: migration, legacy evidence separation, all levels and score boundaries, shuffled answer mapping, invalid evidence, duplicate submission, reload, quota failure and preserved original records');
+
+const failedOnly=run({getItem:()=>null,setItem:()=>{}});failedOnly.recordAssessment(attempt(1,2));assert.equal(failedOnly.getAssessmentSummary().levels[1].bestObserved.score,2);assert.equal(failedOnly.getAssessmentSummary().levels[1].best,null);
