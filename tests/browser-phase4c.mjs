@@ -19,10 +19,10 @@ try{
  await page.goto(url+'/#certificate');await page.locator('#cert-canvas').waitFor();assert.equal(await page.locator('#certificate-state').textContent(),'QA eligible — sample only');
  assert.ok(await page.locator('#cert-download').isDisabled());await page.locator('#cert-name-input').fill('مصطفى أحمد');await page.locator('#cert-ack').check();await page.waitForFunction(()=>document.querySelector('#cert-preview-caption').textContent.includes('ZSH-QA-'));
  assert.equal(await page.locator('#cert-canvas').getAttribute('aria-label'),'Synthetic QA sample for مصطفى أحمد');
- const color=await page.locator('#cert-canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(100,920,1,1).data));assert.deepEqual(color,[161,38,54,255]);
+ const color=await page.locator('#cert-canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(100,920,1,1).data));assert.deepEqual(color,[245,245,239,255]);
  await page.screenshot({path:'browser-evidence/certificate-eligible.png'});
  const pending=page.waitForEvent('download');await page.locator('#cert-download').click();const d=await pending;assert.match(d.suggestedFilename(),/^ZSH-QA-.*\.pdf$/);const pdfBytes=await readFile(await d.path());assert.ok(pdfBytes.length>20000);const pdf=await PDFDocument.load(pdfBytes);assert.equal(pdf.getPageCount(),1);assert.ok(Math.abs(pdf.getPage(0).getWidth()-841.89)<.1);assert.ok(Math.abs(pdf.getPage(0).getHeight()-595.28)<.1);assert.ok(pdf.getSubject().includes('not valid for completion'));await writeFile('browser-evidence/certificate-QA.pdf',pdfBytes);
  assert.ok(!(await page.evaluate(()=>localStorage.getItem('zsh-academy-state-v3'))).includes('مصطفى أحمد'));
  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:'browser-evidence/certificate-mobile.png',fullPage:true});
- assert.deepEqual(errors,[]);console.log('PASS real Chromium Phase 4C: locked preview visible, imported QA state, Arabic name, visible QA stripe, PDF download and A4 landscape dimensions, mobile width and no saved new name');
+ assert.deepEqual(errors,[]);console.log('PASS real Chromium Phase 4C: locked preview visible, imported QA state, Arabic name, removed QA stripe, PDF download and A4 landscape dimensions, mobile width and no saved new name');
 }finally{await browser.close();server.close();}

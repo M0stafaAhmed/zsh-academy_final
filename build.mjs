@@ -23,4 +23,6 @@ for(const match of page.matchAll(/(?:src|href)="([^"]+)"/g)){
   readFileSync(resolve(out,path));
 }
 await bundleVendor({stdin:{contents:"export {PDFDocument} from 'pdf-lib'; export {default as QRCode} from 'qrcode';",resolveDir:root,sourcefile:'certificate-vendor-entry.js'},bundle:true,format:'esm',platform:'browser',minify:true,outfile:resolve(out,'certificate-vendor.js')});
-console.log('PASS deployment package: 6 public files; ordered syntax-checked application bundle and local lazy certificate vendor; all local HTML assets present.');
+for(const dir of ['admin','verify']){mkdirSync(resolve(out,dir),{recursive:true});copyFileSync(resolve(root,'registry',dir+'.html'),resolve(out,dir,'index.html'));}
+for(const file of ['registry-admin.js','registry-verify.js','registry.css'])copyFileSync(resolve(root,'registry',file),resolve(out,file));
+console.log('PASS deployment package: 11 public files; ordered syntax-checked application bundle and local lazy certificate vendor; all local HTML assets present.');

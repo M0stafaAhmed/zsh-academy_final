@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-package-lock
-      - run: node tests/phase1.mjs && node tests/phase2.mjs && node tests/phase3.mjs && node tests/phase4.mjs && node tests/phase4a.mjs && node tests/phase4b.mjs && node tests/phase4c.mjs && node build.mjs
+      - run: node tests/phase1.mjs && node tests/phase2.mjs && node tests/phase3.mjs && node tests/phase4.mjs && node tests/phase4a.mjs && node tests/phase4b.mjs && node tests/phase4c.mjs && node tests/registry.mjs && node build.mjs
       - run: npx playwright install --with-deps chromium firefox
       - run: node tests/browser-phase4c.mjs
       - run: node tests/browser-phase4b.mjs
