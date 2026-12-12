@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const data=read('content/curriculum.js')+'\n'+read('content/quizzes.js');
+const data=read('content/curriculum.js')+'\n'+read('content/quizzes.js')+'\n'+read('content/learning.js');
 const core=read('app/state.js')+'\n'+read('app/highlight.js');
-const run=new Function('localStorage',data+'\n'+core+'\nreturn {LEVELS,TOPICS,QUIZZES,STATE,loadState,saveState,recordQuiz,completeLevel,getTotalProgress,normalizeState,highlight};');
+const run=new Function('localStorage',data+'\n'+core+'\nreturn {LEVELS,TOPICS,QUIZZES,STATE,loadState,saveState,recordAssessment,QUESTION_POOLS,ASSESSMENT_EDITION,completeLevel,getTotalProgress,normalizeState,highlight};');
 const old=JSON.stringify({completedLevels:[0],quizScores:{0:{score:3,total:4,passed:true}},certName:'Learner'});
 const map=new Map([['zsh-academy-state',old]]);
 const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
@@ -13,13 +13,15 @@ assert.equal(a.TOPICS.reduce((n,t)=>n+t.sections.length,0),48);
 assert.equal(Object.values(a.QUIZZES).flat().length,28);
 assert.equal(a.getTotalProgress(),14); assert.equal(a.STATE.certName,'Learner');
 assert.equal(map.get('zsh-academy-state'),old);
-assert.equal(a.recordQuiz(0,0,4).passed,false);
+let serial=0;
+function submit(a,level,score){const answers=a.QUESTION_POOLS[level].slice(0,4).map((q,i)=>({questionId:q.id,option:i<score?q.ans:(q.ans+1)%4}));return a.recordAssessment({id:'00000000-0000-4000-8000-'+String(++serial).padStart(12,'0'),edition:a.ASSESSMENT_EDITION,level,startedAt:'2026-01-01T00:00:00Z',submittedAt:'2026-01-01T00:01:00Z',answers,score,total:4,passed:score>=3});}
+assert.equal(submit(a,0,0).passed,false);
 assert.equal(a.STATE.bestPasses[0].score,3); assert.equal(a.getTotalProgress(),14);
 assert.equal(a.completeLevel(8),false); assert.equal(a.completeLevel(1),false);
 assert.equal(a.normalizeState({completedLevels:[0,1,2,3,4,5,6,7],quizScores:{}},true).completedLevels.size,0);
 assert.deepEqual(a.normalizeState({completedLevels:[1],quizScores:{1:{score:1,total:4,passed:false}}},true).legacyReview,[1]);
 a=run(storage); a.loadState(); assert.equal(a.getTotalProgress(),14);
-for(let i=1;i<7;i++){assert.equal(a.recordQuiz(i,3,4).passed,true);assert.equal(a.completeLevel(i),true);}
+for(let i=1;i<7;i++){assert.equal(submit(a,i,3).passed,true);assert.equal(a.completeLevel(i),true);}
 assert.equal(a.getTotalProgress(),100); assert.ok(a.STATE.completedAt);
 const date=a.STATE.completedAt; a=run(storage);a.loadState();assert.equal(a.STATE.completedAt,date);
 const bad=new Map([['zsh-academy-state-v2','bad']]);

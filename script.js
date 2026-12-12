@@ -344,7 +344,7 @@ function openQuiz(levelId) {
   const questions = makeAttempt(levelId);
   if (questions.length!==4) return;
   rememberAttempt(levelId,questions);
-  quizState = { levelId, questions, current: 0, score: 0, answered: false, missed:[] };
+  quizState = { levelId, questions, current: 0, score: 0, answered: false, missed:[], responses:[], attemptId:crypto.randomUUID(), startedAt:new Date().toISOString(), submitted:false };
   renderQuizQuestion();
   $('#quiz-overlay').classList.add('open');
   $('#app').inert=true;
@@ -390,6 +390,7 @@ function selectOption(idx) {
   const { questions, current } = quizState;
   const q = questions[current];
   const correct = q.ans === idx;
+  quizState.responses.push({questionId:q.id,option:q.optionOrder[idx]});
 
   if (correct) quizState.score++; else quizState.missed.push(q);
 
@@ -418,12 +419,14 @@ function nextQuestion() {
 }
 
 function showQuizResults() {
+  if(quizState.submitted || !quizState.questions || quizState.responses.length!==quizState.questions.length)return;
   const { score, questions, levelId } = quizState;
   const total = questions.length;
   const pct = Math.round((score / total) * 100);
   const passed = score / total >= 0.75;
 
-  recordQuiz(levelId,score,total);
+  recordAssessment({id:quizState.attemptId,edition:ASSESSMENT_EDITION,level:levelId,startedAt:quizState.startedAt,submittedAt:new Date().toISOString(),answers:quizState.responses,score,total,passed});
+  quizState.submitted=true;
   updateSidebarProgress();
 
   const modal = $('#quiz-modal');

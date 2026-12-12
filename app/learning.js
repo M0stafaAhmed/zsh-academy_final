@@ -32,6 +32,6 @@ function makeAttempt(level,random=Math.random){
   const pool=QUESTION_POOLS[level];if(!Array.isArray(pool)||pool.length<4)return [];
   const recent=new Set(LEARNING.recent[level]||[]);
   const chosen=shuffled(pool.filter(q=>!recent.has(q.id)),random).concat(shuffled(pool.filter(q=>recent.has(q.id)),random)).slice(0,4);
-  return chosen.map(q=>{const order=shuffled(q.opts.map((_,i)=>i),random);return {...q,opts:order.map(i=>q.opts[i]),ans:order.indexOf(q.ans)};});
+  return chosen.map(q=>{const order=shuffled(q.opts.map((_,i)=>i),random);return {...q,opts:order.map(i=>q.opts[i]),ans:order.indexOf(q.ans),optionOrder:order};});
 }
 function rememberAttempt(level,questions){LEARNING.recent[level]=questions.map(q=>q.id);saveLearning();}
