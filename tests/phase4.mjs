@@ -34,3 +34,12 @@ assert.equal(idx.length,6);assert.equal(rankPalette(idx,'indexing','section')[0]
 assert.ok(!html.includes('id="btn-hide-sidebar"'));assert.ok(html.indexOf('id="btn-pin-sidebar"')<html.indexOf('class="rail-nav"'));assert.ok(css.includes('flex:0 0 auto;min-height:64px'));assert.ok(appearance.includes('highlightPaletteText'));
 
 assert.ok(appearance.includes('motion.matches&&!explicit'));assert.ok(appearance.includes("choose(desired==='dark'?'light':'dark',true,true)"));assert.ok(appearance.includes('choose(next.target,next.persist,next.explicit)'));assert.ok(css.includes('animation-duration:3.8s!important'));assert.ok(!appearance.includes('behavior:reduced()'));
+
+const certCode=js.slice(js.indexOf('function renderCertificate()'),js.indexOf('/* ── Init'));
+function certificateFixture(pct){const page={innerHTML:''},display={textContent:''},state={certName:'',completedLevels:new Set(),completedAt:null};let saves=0;
+ const api=new Function('$','getTotalProgress','STATE','LEVELS','escHtml','saveState',certCode+'\nreturn {renderCertificate,updateCertName}')((q)=>q==='#page-certificate'?page:display,()=>pct,state,[],x=>String(x),()=>saves++);
+ api.renderCertificate();api.updateCertName('QA Learner');return {html:page.innerHTML,display:display.textContent,state,saves};}
+const sample=certificateFixture(0);assert.ok(sample.html.includes('TEST PREVIEW — NOT VALID FOR COMPLETION'));assert.ok(sample.html.includes('id="cert-name-input"'));assert.ok(sample.html.includes('Print / Save PDF'));assert.ok(sample.html.includes('No course completion is being certified'));assert.equal(sample.saves,0);assert.equal(sample.state.completedLevels.size,0);assert.equal(sample.state.certName,'');assert.equal(sample.display,'QA Learner');
+const real=certificateFixture(100);assert.ok(!real.html.includes('TEST PREVIEW'));assert.ok(real.html.includes('has completed the seven-level'));assert.equal(real.saves,1);assert.equal(real.state.certName,'QA Learner');
+assert.ok(read('build.mjs').includes("process.env.VERCEL_ENV === 'production'"));
+console.log('PASS certificate QA: sample unlocked, real eligibility unchanged, no fabricated progress or saved sample name, production guard');

@@ -491,9 +491,11 @@ function markLevelComplete(lvl) {
 function renderCertificate() {
   const page = $('#page-certificate');
   const pct = getTotalProgress();
-  const unlocked = pct === 100;
+  // Isolated certificate QA branch. Never record unearned completion.
+  const specimen = pct !== 100;
+  const unlocked = pct === 100 || specimen;
   const name = STATE.certName || 'Your Name';
-  const today = STATE.completedAt ? new Date(STATE.completedAt).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }) : 'Historical completion — date not recorded';
+  const today = specimen ? 'Test preview — no completion date' : STATE.completedAt ? new Date(STATE.completedAt).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }) : 'Historical completion — date not recorded';
 
   let html = `
     <div style="max-width:860px;margin:0 auto;padding:2rem 0">
@@ -530,11 +532,12 @@ function renderCertificate() {
 
           <div class="cert-badge">🛡️</div>
           <div class="cert-academy">Zsh Mastery Academy</div>
-          <div class="cert-title">Certificate of Completion</div>
+          <div class="cert-title">${specimen ? 'Sample Certificate of Completion' : 'Certificate of Completion'}</div>
+          ${specimen ? '<div class="cert-disclaimer" role="note"><strong>TEST PREVIEW — NOT VALID FOR COMPLETION</strong></div>' : ''}
           <div class="cert-divider"></div>
           <div class="cert-certifies">This certifies that</div>
           <div class="cert-name" id="cert-display-name">${escHtml(name)}</div>
-          <div class="cert-desc">has completed the seven-level Zsh Mastery Academy learning path, covering shell fundamentals, scripting, and security-automation topics.</div>
+          <div class="cert-desc">${specimen ? 'is shown here for certificate layout and print testing only. No course completion is being certified.' : 'has completed the seven-level Zsh Mastery Academy learning path, covering shell fundamentals, scripting, and security-automation topics.'}</div>
           <div class="cert-disclaimer">Independent learning record — not an accredited qualification or vendor-issued certification.</div>
 
           <div class="cert-levels">
@@ -556,8 +559,7 @@ function renderCertificate() {
 }
 
 function updateCertName(val) {
-  STATE.certName = val;
-  saveState();
+  if (getTotalProgress() === 100) { STATE.certName = val; saveState(); }
   const disp = $('#cert-display-name');
   if (disp) disp.textContent = val || 'Your Name';
 }
