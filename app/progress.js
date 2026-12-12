@@ -28,20 +28,21 @@ function openProgressDialog(mode){
   e.preventDefault();if(busy)return;busy=true;submit.disabled=true;file.disabled=true;password.disabled=true;status.textContent='';
   try{
    if(mode==='export'){
-    const bytes=await AcademyBackup.encodeBackup(portableProgress(),password.value);
+    const data=await progressTransaction(()=>portableProgress(),{acceptNewEpoch:true});const bytes=await AcademyBackup.encodeBackup(data,password.value);
     const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download='zsh-academy-'+new Date().toISOString().slice(0,10)+'.zshacademy';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);d.close();$('#progress-status').textContent='Backup downloaded.';
    }else if(mode==='import'&&!incoming){
     const selected=file.files[0];if(!selected||selected.size>AcademyBackup.MAX_FILE)throw Error('Select a supported backup file.');
-    const info=await AcademyBackup.inspectBackup(new Uint8Array(await selected.arrayBuffer()));incoming=validatePortable(await AcademyBackup.decodeBackup(info,password.value));expected=rawProgress();
+    const info=await AcademyBackup.inspectBackup(new Uint8Array(await selected.arrayBuffer()));incoming=validatePortable(await AcademyBackup.decodeBackup(info,password.value));expected=await progressTransaction(()=>({snapshot:rawProgress(),epoch:progressEpoch}),{acceptNewEpoch:true});
     $('#progress-preview').textContent=(incoming.progress.qaFixture?'SYNTHETIC QA PROFILE — not actual educational achievements. ':'')+'Incoming: '+incoming.progress.completedLevels.length+'/7 levels, '+incoming.learning.completed.length+'/18 lessons, '+incoming.progress.attempts.length+' answer-backed attempts. Current: '+STATE.completedLevels.size+'/7 levels, '+LEARNING.completed.length+'/18 lessons. Restore replaces both records; previous stored progress is retained for undo. Close other Academy tabs before restoring.';
     submit.textContent='Confirm replacement';status.textContent='Validated locally. Review before confirming.';
    }else if(mode==='import'){
-    restorePortable(incoming,expected);d.close();location.reload();
+    await progressTransaction(()=>restorePortable(incoming,expected.snapshot),{expectedEpoch:expected.epoch});d.close();location.reload();
    }else{
-    rollbackPortable(rawProgress());d.close();location.reload();
+    await progressTransaction(()=>rollbackPortable(expected.snapshot),{expectedEpoch:expected.epoch});d.close();location.reload();
    }
   }catch(err){status.textContent=err.message||'Operation failed.';if(mode==='import')resetPreview();}
   finally{busy=false;submit.disabled=false;file.disabled=false;password.disabled=false;}
  };
  d.oncancel=e=>{if(busy)e.preventDefault();};$('#progress-cancel').onclick=()=>{if(!busy)d.close();};d.onclose=()=>{password.value='';incoming=null;expected=null;};d.showModal();
+ if(mode==='rollback'){submit.disabled=true;void progressTransaction(()=>({snapshot:rawProgress(),epoch:progressEpoch}),{acceptNewEpoch:true}).then(value=>{if(d.open&&d.dataset.mode===mode){expected=value;submit.disabled=false;$('#progress-preview').textContent='Undo replaces the current records with the pre-restore snapshot.';}}).catch(err=>{status.textContent=err.message;});}
 }

@@ -12,13 +12,13 @@ try{
  for(const page of [source,target])page.on('pageerror',e=>errors.push(e.message));
  await source.goto(url);await source.locator('#progress-export').waitFor();
  // Synthetic local QA profile, not a certified achievement.
- await source.evaluate(()=>{finishLesson('terminal-basics');visitLesson('terminal-basics');saveState();renderProgress();});
+ await source.evaluate(async()=>{await progressTransaction(()=>{finishLesson('terminal-basics');visitLesson('terminal-basics');saveState();});renderProgress();});
  await source.locator('#progress-export').click();await source.locator('#progress-password').fill('QA-transfer-2026');
  const pending=source.waitForEvent('download');await source.locator('#progress-submit').click();const download=await pending;
  assert.ok(download.suggestedFilename().endsWith('.zshacademy'));const bytes=await readFile(await download.path());
  assert.ok(bytes.subarray(0,17).toString().startsWith('ZSHACADEMY-BACKUP'));
  await target.goto(url);await target.locator('#progress-import').waitFor();
- await target.evaluate(()=>{finishLesson('variables');saveState();renderProgress();});
+ await target.evaluate(async()=>{await progressTransaction(()=>{finishLesson('variables');saveState();});renderProgress();});
  const snapshot=()=>target.evaluate(()=>rawProgress());const before=await snapshot();
  async function selectFile(password){await target.locator('#progress-import').click();await target.locator('#progress-file').setInputFiles({name:'qa.zshacademy',mimeType:'application/octet-stream',buffer:bytes});await target.locator('#progress-password').fill(password);await target.locator('#progress-submit').click();}
  await selectFile('wrong-password');await target.locator('#progress-dialog-status').getByText('Incorrect passphrase or unreadable protected backup.',{exact:true}).waitFor();assert.deepEqual(await snapshot(),before);

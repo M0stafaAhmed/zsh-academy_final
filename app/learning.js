@@ -15,13 +15,14 @@ function normalizeLearning(input) {
   return {completed:ids(input.completed),practiced:ids(input.practiced),lastTopic:hasTopic(input.lastTopic)?input.lastTopic:null,recent};
 }
 function loadLearning() {
-  try { const raw=localStorage.getItem(LEARNING_KEY);if(raw!==null)Object.assign(LEARNING,normalizeLearning(JSON.parse(raw))); }
+  try { const raw=localStorage.getItem(LEARNING_KEY);if(raw!==null)Object.assign(LEARNING,normalizeLearning(JSON.parse(raw)));else Object.assign(LEARNING,{completed:[],practiced:[],lastTopic:null,recent:{}}); }
   catch(e){learningWritable=false;LEARNING.notice='Learning progress could not be read. Existing record preserved; changes are temporary.';}
 }
 function saveLearning() {
-  if(!learningWritable)return false;
+  requireCoordinatedWrite();
+  if(!learningWritable){if(strictPersistence)throw Error('Stored learning progress must be recovered first.');return false;}
   try { localStorage.setItem(LEARNING_KEY,JSON.stringify({version:1,completed:LEARNING.completed,practiced:LEARNING.practiced,lastTopic:LEARNING.lastTopic,recent:LEARNING.recent}));return true; }
-  catch(e){LEARNING.notice='Learning progress could not be saved; changes are temporary.';return false;}
+  catch(e){LEARNING.notice='Learning progress could not be saved. Retry before closing this tab.';if(strictPersistence)throw Error(LEARNING.notice);return false;}
 }
 function visitLesson(id){if(!hasTopic(id))return false;LEARNING.lastTopic=id;saveLearning();return true;}
 function finishLesson(id){if(!hasTopic(id))return false;if(!LEARNING.completed.includes(id))LEARNING.completed.push(id);saveLearning();return true;}
