@@ -19,3 +19,11 @@ assert.equal((await get('id='+'b'.repeat(32))).status,404);
 const found=await (await get('id='+'a'.repeat(32))).json();assert.equal(found.record.name,'Sample QA');assert.equal(rows[0].lookups,1);
 const stats=await (await get('admin=1',{Authorization:'Bearer '+key})).json();assert.equal(stats.total,1);assert.equal(stats.lookups,1);assert.equal(stats.average,75);
 console.log('PASS registry: consent, score bounds, QA isolation, stable lookup, idempotency, conflict, private admin, counter');
+
+// Test authentication policy independently in an empty registry, without real credentials.
+const emptyStore={read:async()=>({rows:[],etag:null}),write:async()=>{throw Error('Admin read must not write')}};
+async function adminStatus(environment,configured,presented=configured){const h=createRegistryHandler({store:emptyStore,origin,environment,adminKey:configured,clock});return (await h(new Request(origin+'/api/certificates?admin=1',{headers:presented===undefined?{}:{Authorization:'Bearer '+presented}}))).status;}
+for(const length of [0,1,11,12,13,16,31,32,33,64,256]){const value='x'.repeat(length);assert.equal(await adminStatus('production',value),length>=12&&length<=32?200:401);assert.equal(await adminStatus('preview',value),length>=32&&length<=256?200:401);}
+for(const value of ['Aa1!@#$%^&*?','Abc def!1234','abcdefghijkL','123456789012']){assert.equal(await adminStatus('production',value),200);assert.equal(await adminStatus('production',value,'wrong-key-1234'),401);}
+assert.equal(await adminStatus('production',undefined),401);assert.equal(await adminStatus('preview',undefined),401);
+console.log('PASS admin credential policy: production 12–32 printable ASCII, preview 32–256, wrong and absent credentials rejected');

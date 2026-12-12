@@ -43,7 +43,11 @@ const identity=r=>JSON.stringify([r.reference,r.name,r.policy,r.qa,r.lessons,r.e
 export function createRegistryHandler({store,origin,environment,adminKey,clock=()=>new Date(),makeId=()=>randomBytes(16).toString('hex'),maxRows=MAX_ROWS}){
  const headers={'X-Frame-Options':'DENY','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'};
  const json=(x,status=200)=>Response.json(x,{status,headers});
- const checkAdmin=req=>typeof adminKey==='string'&&adminKey.length>=32&&timingSafeEqual(digest(req.headers.get('authorization')??''),digest('Bearer '+adminKey));
+ // Owner-approved production range; preview retains the existing minimum.
+ const keyValid=typeof adminKey==='string'&&(environment==='production'
+  ? adminKey.length>=12&&adminKey.length<=32&&/^[!-~](?:[ -~]*[!-~])?$/.test(adminKey)
+  : adminKey.length>=32&&adminKey.length<=256);
+ const checkAdmin=req=>keyValid&&timingSafeEqual(digest(req.headers.get('authorization')??''),digest('Bearer '+adminKey));
  const read=async()=>{const result=await store.read();if(!validateRegistryRows(result.rows,environment))throw Error('Invalid registry contents.');return result};
  const urlFor=r=>new URL('/verify/?id='+r.lookupId,origin).href;
  async function mutate(change){
