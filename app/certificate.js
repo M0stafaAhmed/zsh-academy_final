@@ -86,6 +86,7 @@ function renderCertificate(){
  form.onsubmit=async e=>{e.preventDefault();if(busy||!eligible||!ack.checked||!certificateName(name.value))return;busy=true;controls();message.textContent='Generating PDF…';try{const fresh=await progressTransaction(()=>certificateStatus(),{expectedEpoch:previewEpoch});if(fresh.qa!==status.qa)throw Error('Profile changed. Reopen the certificate page.');let record=await makeCertificateRecord(fresh,name.value);
  if(register.checked){
   const response=await fetch('/api/certificates',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,reference:record.reference,name:record.name,policy:record.policy,qa:record.qa,lessons:record.lessons,exercises:record.exercises,levels:record.complete,results:record.levels.map(l=>({id:l.id,correct:l.score.score,total:l.score.total}))})});
+  if(response.status===429)throw Error('Too many registry requests. Wait a minute, or uncheck registration to download locally.');
   const result=await response.json();if(!response.ok)throw Error(result.error||'Registration failed. Uncheck registration to download locally.');
   const lookup=new URL(result.lookupUrl);if(lookup.protocol!=='https:'||!['zsh-mastery-academy.vercel.app','zsh-mastery-academy-git-dev-academy-foundation-m0stafaahmed.vercel.app'].includes(lookup.hostname)||lookup.pathname!=='/verify/'||! /^[a-f0-9]{32}$/.test(lookup.searchParams.get('id')||''))throw Error('Invalid registry response.');
   record={...record,lookupUrl:lookup.href};
