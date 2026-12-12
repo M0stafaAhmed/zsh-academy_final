@@ -21,3 +21,5 @@ const idx=paletteItems([{id:'demo',title:'Arrays',description:'Parameters',level
 assert.equal(idx.length,6);assert.equal(rankPalette(idx,'indexing','section')[0].href,'#topic/demo/0');assert.equal(rankPalette(idx,'arrays','lesson')[0].href,'#topic/demo');assert.equal(rankPalette(idx,'absent').length,0);assert.ok(html.includes('id="level-selector"'));assert.ok(html.includes('role="combobox"'));assert.ok(js.includes('selectSidebarLevel'));
 
 assert.ok(!html.includes('id="btn-hide-sidebar"'));assert.ok(html.indexOf('id="btn-pin-sidebar"')<html.indexOf('class="rail-nav"'));assert.ok(css.includes('flex:0 0 auto;min-height:64px'));assert.ok(appearance.includes('highlightPaletteText'));
+
+assert.ok(appearance.includes('motion.matches&&!explicit'));assert.ok(appearance.includes("choose(desired==='dark'?'light':'dark',true,true)"));assert.ok(appearance.includes('choose(next.target,next.persist,next.explicit)'));assert.ok(css.includes('animation-duration:var(--theme-duration,820ms)!important'));assert.ok(!appearance.includes('behavior:reduced()'));

@@ -1366,6 +1366,9 @@ html{font-size:15px;scroll-padding-top:90px}body{background:var(--bg);color:var(
 :root[data-theme-transitioning]::view-transition-old(root),:root[data-theme-transitioning]::view-transition-new(root){animation:none;mix-blend-mode:normal;opacity:1}
 :root[data-theme-transitioning]::view-transition-old(root){z-index:1}
 :root[data-theme-transitioning]::view-transition-new(root){z-index:2;animation:academy-circle-reveal var(--theme-duration,820ms) cubic-bezier(.42,0,.58,1) both}
+/* Explicit theme-button motion is independent of the system's ambient animation preference.
+   This narrow override never re-enables other reduced-motion effects. */
+:root[data-theme-transitioning]::view-transition-new(root){animation-duration:var(--theme-duration,820ms)!important}
 @keyframes academy-circle-reveal{from{clip-path:circle(0px at var(--theme-origin-x) var(--theme-origin-y))}to{clip-path:circle(var(--theme-radius) at var(--theme-origin-x) var(--theme-origin-y))}}
 @supports (mask-image:radial-gradient(circle,#000,transparent)){
  :root[data-theme-transitioning]::view-transition-new(root){animation-name:academy-feather-reveal;mask-image:radial-gradient(circle at var(--theme-origin-x) var(--theme-origin-y),#000 max(0px,calc(var(--academy-reveal-radius) - 16px)),transparent var(--academy-reveal-radius));mask-repeat:no-repeat;mask-size:100% 100%}

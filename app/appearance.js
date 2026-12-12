@@ -25,14 +25,15 @@ function initAppearance(){
  let active=null,queued=null;
  function apply(target,persist=true){target=resolveAcademyTheme(target);root.dataset.theme=target;label.textContent=target==='dark'?'Light':'Dark';toggle.setAttribute('aria-label','Switch to '+label.textContent.toLowerCase()+' theme');const meta=document.getElementById('theme-meta');if(meta)meta.content=target==='dark'?'#0d1719':'#f4f5ef';if(persist)try{localStorage.setItem(THEME_KEY,target)}catch(e){}}
  apply(root.dataset.theme,false);
- function choose(target,persist=true){
+ function choose(target,persist=true,explicit=false){
   target=resolveAcademyTheme(target);
-  if(active){queued={target,persist};return;}
+  if(active){queued={target,persist,explicit};return;}
   if(target===root.dataset.theme)return;
-  // No fake colored overlay: if native snapshots are unavailable, switch directly.
-  if(motion.matches||document.hidden||typeof document.startViewTransition!=='function'){apply(target,persist);return;}
+  // The theme button is an intentional action: animate it even when ambient motion is reduced.
+  // Background synchronization respects the system preference. Missing native support switches directly.
+  if((motion.matches&&!explicit)||document.hidden||typeof document.startViewTransition!=='function'){apply(target,persist);return;}
   const rect=toggle.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-  const job={target,persist,done:false,view:null,timer:0,finish:null};active=job;
+  const job={target,persist,explicit,done:false,view:null,timer:0,finish:null};active=job;
   root.style.setProperty('--theme-origin-x',x+'px');root.style.setProperty('--theme-origin-y',y+'px');root.style.setProperty('--theme-radius',themeRadius(x,y,innerWidth,innerHeight)+'px');
   root.style.setProperty('--theme-duration',THEME_DURATION+'ms');
   root.dataset.themeTransitioning='';toggle.setAttribute('aria-busy','true');
@@ -44,7 +45,7 @@ function initAppearance(){
    apply(job.target,job.persist);void getComputedStyle(root).color;
    delete root.dataset.themeTransitioning;toggle.removeAttribute('aria-busy');
    for(const prop of ['--theme-origin-x','--theme-origin-y','--theme-radius','--theme-duration'])root.style.removeProperty(prop);
-   active=null;const next=queued;queued=null;if(next&&next.target!==root.dataset.theme)choose(next.target,next.persist);
+   active=null;const next=queued;queued=null;if(next&&next.target!==root.dataset.theme)choose(next.target,next.persist,next.explicit);
   }
   job.finish=finish;job.timer=setTimeout(()=>finish(true),THEME_WATCHDOG);
   try{
@@ -55,9 +56,9 @@ function initAppearance(){
    job.view.finished.then(()=>finish(),()=>finish(true));
   }catch(e){finish(true);}
  }
- toggle.addEventListener('click',()=>{const desired=queued?.target??active?.target??root.dataset.theme;choose(desired==='dark'?'light':'dark');});
+ toggle.addEventListener('click',()=>{const desired=queued?.target??active?.target??root.dataset.theme;choose(desired==='dark'?'light':'dark',true,true);});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)active?.finish(true);});
- motion.addEventListener?.('change',()=>{if(motion.matches)active?.finish(true);});
+ motion.addEventListener?.('change',()=>{if(motion.matches&&active&&!active.explicit)active.finish(true);});
  window.addEventListener('resize',()=>active?.finish(true));
  window.addEventListener('storage',e=>{if(e.key===THEME_KEY)choose(e.newValue,false);});
  const dialog=document.getElementById('search-dialog'),input=document.getElementById('lesson-search'),results=document.getElementById('search-results'),trigger=document.getElementById('search-trigger'),count=document.getElementById('search-count');
@@ -76,5 +77,5 @@ function initAppearance(){
  dialog.addEventListener('close',()=>{if(returnFocus?.isConnected)returnFocus.focus();returnFocus=null;});
  document.addEventListener('keydown',e=>{const command=(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k';const slash=e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')&&!e.target?.isContentEditable;if((command||slash)&&!dialog.open){e.preventDefault();openSearch();}});
  document.querySelector('.skip-link').addEventListener('click',e=>{e.preventDefault();const main=document.getElementById('content');main.focus();main.scrollIntoView({block:'start'});});
- const top=document.getElementById('back-to-top');function updateTop(){top.hidden=window.scrollY<360;}window.addEventListener('scroll',updateTop,{passive:true});updateTop();top.addEventListener('click',()=>window.scrollTo({top:0,behavior:reduced()?'instant':'smooth'}));
+ const top=document.getElementById('back-to-top');function updateTop(){top.hidden=window.scrollY<360;}window.addEventListener('scroll',updateTop,{passive:true});updateTop();top.addEventListener('click',()=>window.scrollTo({top:0,behavior:motion.matches?'instant':'smooth'}));
 }
